@@ -821,8 +821,6 @@
       var p = location.pathname || '';
       return p === '/' || p === '/home' || p === '/home/';
     }
-    if (!isHome2Route()) return;
-
     var CSS2 = [
       '#__cg_home2{position:fixed;inset:0;z-index:2147483000;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(420px 260px at -60px -40px,rgba(168,85,247,.28),transparent 65%),radial-gradient(420px 280px at 105% 0%,rgba(34,211,238,.20),transparent 65%),radial-gradient(500px 340px at 50% 108%,rgba(34,211,238,.10),transparent 65%),#0a0d12;color:#eef4ff;font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;padding:18px 16px 20px;}',
       'html.__cg-home2-on,html.__cg-home2-on body{background:#0a0d12 !important;}',
@@ -898,7 +896,8 @@
     var tries = 0;
     var shownTries = 0;
     var enriched = false;
-    var state = 'seeking';
+    // the machine lives for the whole page: the app may load on any route and reach home via SPA
+    var state = isHome2Route() ? 'seeking' : 'away';
     var poll = null;
     var lastSig = '';
 
@@ -1375,7 +1374,25 @@
       }
     }
 
-    if (!earlyHide()) {
+    // Route changes drive the machine synchronously: the stock home must be hidden
+    // (and the leaving probe captured) before React renders the new route.
+    function onNav() {
+      try {
+        if (isHome2Route() && state !== 'fallback') earlyHide();
+        tick();
+      } catch (e) {}
+    }
+    ['pushState', 'replaceState'].forEach(function (k) {
+      var orig = history[k];
+      history[k] = function () {
+        var r = orig.apply(this, arguments);
+        onNav();
+        return r;
+      };
+    });
+    window.addEventListener('popstate', onNav);
+
+    if (isHome2Route() && !earlyHide()) {
       // documentElement does not exist yet at document start
       var rootWatch = new MutationObserver(function () {
         if (earlyHide()) rootWatch.disconnect();
