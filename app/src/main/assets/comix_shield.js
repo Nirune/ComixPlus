@@ -706,7 +706,9 @@
       }
     }
 
-    function syncGlassUI() {
+    // Cheap and idempotent: runs synchronously on navigation so the glass CSS is
+    // active in the same frame the new route renders (no stock-style flash).
+    function syncRouteClasses() {
       if (!document.body) return;
       var home = isHomeRoute();
       var reader = isReaderRoute();
@@ -725,6 +727,15 @@
       document.body.classList.toggle('__cg-global', global);
       document.body.classList.toggle('__cg-profile', profile);
       injectGlassCss();
+      return global;
+    }
+
+    function syncGlassUI() {
+      if (!document.body) return;
+      var global = syncRouteClasses();
+      var home = isHomeRoute();
+      var title = isTitleRoute();
+      var profile = isProfileRoute();
       if (searchUserClosed) {
         var sc = document.querySelector('.search.is-mobile-open');
         if (sc) sc.classList.remove('is-mobile-open');
@@ -735,14 +746,29 @@
       if (title) tagCurrentChapterRows();
     }
 
-    var uiTimer = null;
-    function scheduleGlassSync() {
-      if (uiTimer) return;
-      uiTimer = setTimeout(function () {
-        uiTimer = null;
-        try { syncGlassUI(); } catch (e) {}
-      }, 120);
+    var uiPending = false, lastSync = 0;
+    function runSync() {
+      uiPending = false;
+      lastSync = Date.now();
+      try { syncGlassUI(); } catch (e) {}
     }
+    // Leading edge on the next frame (before paint), then at most one run per 100 ms.
+    function scheduleGlassSync() {
+      if (uiPending) return;
+      uiPending = true;
+      var wait = 100 - (Date.now() - lastSync);
+      if (wait > 0) setTimeout(runSync, wait); else requestAnimationFrame(runSync);
+    }
+
+    ['pushState', 'replaceState'].forEach(function (k) {
+      var orig = history[k];
+      history[k] = function () {
+        var r = orig.apply(this, arguments);
+        try { syncRouteClasses(); } catch (e) {}
+        scheduleGlassSync();
+        return r;
+      };
+    });
 
     function startGlassObserver() {
       var root = document.documentElement;
@@ -750,12 +776,18 @@
         setTimeout(startGlassObserver, 0);
         return;
       }
-      var mo = new MutationObserver(function () { scheduleGlassSync(); });
+      var mo = new MutationObserver(function () {
+        try { syncRouteClasses(); } catch (e) {}
+        scheduleGlassSync();
+      });
       mo.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
       try { syncGlassUI(); } catch (e) {}
     }
 
-    window.addEventListener('popstate', scheduleGlassSync);
+    window.addEventListener('popstate', function () {
+      try { syncRouteClasses(); } catch (e) {}
+      scheduleGlassSync();
+    });
     document.addEventListener('click', function (e) {
       try {
         var t = e.target;
