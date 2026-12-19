@@ -200,9 +200,8 @@
    * action buttons, chapter chips and progress rings. No layout,
    * content or navigation changes, and no bottom dock.
    * Phase 2 restyles the reader chrome in place (floating controls,
-   * bottom bar, progress segments, chapter nav) and injects an
-   * auto-scroll toggle plus a page scrubber into them. Prev/next
-   * chapter and tap show/hide stay with the site's own controls.
+   * bottom bar, progress segments, chapter nav). Prev/next chapter,
+   * tap show/hide and auto-scroll stay with the site's own controls.
    * Everything here is fail-safe: a broken selector or DOM change must
    * never take the ad blocker above down with it.
    */
@@ -221,18 +220,11 @@
       'body.__cg-ui .__cg-ringtext{border-radius:999px !important;background:rgba(8,10,14,.38) !important;-webkit-backdrop-filter:blur(7px) !important;backdrop-filter:blur(7px) !important;border:1px solid rgba(255,255,255,.4) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.5), 0 4px 12px rgba(0,0,0,.35) !important;}',
       'body.__cg-reader .rpage-floatctl__btn{border-radius:999px !important;background:linear-gradient(135deg, rgba(255,255,255,.24), rgba(255,255,255,.08)), rgba(10,12,16,.38) !important;-webkit-backdrop-filter:blur(14px) saturate(170%) !important;backdrop-filter:blur(14px) saturate(170%) !important;border:1px solid rgba(255,255,255,.42) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.55), 0 6px 20px rgba(0,0,0,.4) !important;color:#fff !important;}',
       'body.__cg-reader .rpage-floatctl__chap{border-radius:999px !important;background:linear-gradient(135deg, rgba(255,255,255,.24), rgba(255,255,255,.08)), rgba(10,12,16,.38) !important;-webkit-backdrop-filter:blur(14px) saturate(170%) !important;backdrop-filter:blur(14px) saturate(170%) !important;border:1px solid rgba(255,255,255,.42) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.55), 0 6px 20px rgba(0,0,0,.4) !important;color:#fff !important;}',
-      'body.__cg-reader .rpage-floatctl__btn.__cg-on{background:linear-gradient(135deg, rgba(103,232,249,.75), rgba(34,211,238,.45)) !important;border-color:rgba(255,255,255,.65) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.75), 0 6px 20px rgba(34,211,238,.45) !important;}',
       'body.__cg-reader .rpage-bottombar{background:linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05)), rgba(10,12,16,.42) !important;-webkit-backdrop-filter:blur(16px) saturate(170%) !important;backdrop-filter:blur(16px) saturate(170%) !important;border-top:1px solid rgba(255,255,255,.30) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 -8px 28px rgba(0,0,0,.35) !important;}',
       'body.__cg-reader .rpage-bottombar .rpage-iconbtn,body.__cg-reader .rpage-zoom__btn{border-radius:999px !important;background:linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.07)) !important;-webkit-backdrop-filter:blur(10px) saturate(160%) !important;backdrop-filter:blur(10px) saturate(160%) !important;border:1px solid rgba(255,255,255,.32) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.5), 0 4px 14px rgba(0,0,0,.3) !important;color:#fff !important;}',
       'body.__cg-reader .rpage-progress__seg.is-active{background:#22d3ee !important;box-shadow:0 0 10px rgba(34,211,238,.95) !important;}',
       'body.__cg-reader .rpage-chap-ending__nav-btn{border-radius:999px !important;background:linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.07)), rgba(10,12,16,.38) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.38) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.55), 0 6px 20px rgba(0,0,0,.35) !important;color:#fff !important;}',
       'body.__cg-reader .social-share__btn{border-radius:14px !important;background:linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.07) 50%, rgba(255,255,255,.12)) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.28) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.5), 0 6px 18px rgba(0,0,0,.35) !important;}',
-      'body.__cg-reader .__cg-scrubwrap{flex:1 1 auto;min-width:96px;display:flex;align-items:center;gap:10px;padding:0 6px;margin:0 4px;box-sizing:border-box;}',
-      'body.__cg-reader .__cg-scrub{flex:1 1 auto;height:24px;display:flex;align-items:center;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;}',
-      'body.__cg-reader .__cg-scrub-track{position:relative;flex:1 1 auto;height:5px;border-radius:999px;background:rgba(255,255,255,.28);box-shadow:inset 0 1px 2px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.25);}',
-      'body.__cg-reader .__cg-scrub-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;background:linear-gradient(90deg, #22d3ee, #a5f3fc);box-shadow:0 0 10px rgba(34,211,238,.8);}',
-      'body.__cg-reader .__cg-scrub-knob{position:absolute;top:50%;left:0;width:16px;height:16px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 30%, #ffffff, #dbeafe 65%, #93c5fd);border:1px solid rgba(255,255,255,.85);box-shadow:0 2px 10px rgba(0,0,0,.45), 0 0 10px rgba(103,232,249,.7);}',
-      'body.__cg-reader .__cg-pageind{font-size:12px;font-weight:800;color:#eaf6ff;white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.5);}',
       'body.__cg-title .topnav__inner{background:transparent !important;border:none !important;box-shadow:none !important;}',
       'body.__cg-title .topnav::before,body.__cg-title .topnav::after,body.__cg-title .topnav__inner::before,body.__cg-title .topnav__inner::after{content:none !important;display:none !important;background:none !important;border:none !important;box-shadow:none !important;}',
       'body.__cg-title .mpage__poster .poster{border-radius:18px !important;overflow:hidden !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 14px 34px rgba(0,0,0,.45) !important;}',
@@ -450,162 +442,6 @@
       return p === '/community' || p === '/community/';
     }
 
-    var SVG_PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5l7 7-7 7zM13 5l7 7-7 7z"/></svg>';
-    var SVG_PAUSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>';
-    var autoOn = false;
-    var autoRaf = null;
-    var autoLast = 0;
-    var pageRaf = false;
-
-    function getTotalPages() {
-      var segs = document.querySelectorAll('.rpage-progress__seg');
-      if (segs.length) return segs.length;
-      return document.querySelectorAll('.rpage-page').length || 1;
-    }
-
-    function getCurrentPageIndex() {
-      var segs = document.querySelectorAll('.rpage-progress__seg');
-      for (var i = 0; i < segs.length; i++) {
-        if (segs[i].classList.contains('is-active')) return i;
-      }
-      var pages = document.querySelectorAll('.rpage-page');
-      var y = window.innerHeight * 0.4;
-      var best = 0;
-      for (var j = 0; j < pages.length; j++) {
-        if (pages[j].getBoundingClientRect().top <= y) best = j;
-        else break;
-      }
-      return best;
-    }
-
-    function goToPage(idx) {
-      var segs = document.querySelectorAll('.rpage-progress__seg');
-      if (segs[idx]) {
-        segs[idx].click();
-        return;
-      }
-      var pages = document.querySelectorAll('.rpage-page');
-      if (pages[idx]) pages[idx].scrollIntoView();
-    }
-
-    function updatePageIndicator() {
-      var wrap = document.querySelector('.__cg-scrubwrap');
-      if (!wrap) return;
-      var total = getTotalPages();
-      var idx = Math.min(getCurrentPageIndex(), Math.max(0, total - 1));
-      var cur = idx + 1;
-      var pct = total <= 1 ? 100 : (idx / (total - 1)) * 100;
-      var fill = wrap.querySelector('.__cg-scrub-fill');
-      if (fill) fill.style.width = pct + '%';
-      var knob = wrap.querySelector('.__cg-scrub-knob');
-      if (knob) knob.style.left = pct + '%';
-      var lab = wrap.querySelector('.__cg-pageind');
-      if (lab) lab.textContent = cur + ' / ' + total;
-      var scrub = wrap.querySelector('.__cg-scrub');
-      if (scrub) {
-        scrub.setAttribute('aria-valuemax', String(total));
-        scrub.setAttribute('aria-valuenow', String(cur));
-      }
-    }
-
-    function schedulePageUpdate() {
-      if (pageRaf) return;
-      pageRaf = true;
-      requestAnimationFrame(function () {
-        pageRaf = false;
-        try {
-          if (isReaderRoute()) updatePageIndicator();
-        } catch (e) {}
-      });
-    }
-
-    function atBottom() {
-      var doc = document.documentElement;
-      var h = Math.max(doc ? doc.scrollHeight : 0, document.body ? document.body.scrollHeight : 0);
-      return window.scrollY + window.innerHeight >= h - 8;
-    }
-
-    function autoStep(ts) {
-      if (!autoOn) return;
-      if (autoLast) window.scrollBy(0, 170 * ((ts - autoLast) / 1000));
-      autoLast = ts;
-      if (atBottom()) {
-        setAutoScroll(false);
-        return;
-      }
-      autoRaf = requestAnimationFrame(autoStep);
-    }
-
-    function setAutoScroll(on) {
-      autoOn = on;
-      var b = document.querySelector('.__cg-auto-btn');
-      if (b) {
-        b.classList.toggle('__cg-on', on);
-        b.innerHTML = on ? SVG_PAUSE : SVG_PLAY;
-        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      }
-      if (autoRaf) {
-        cancelAnimationFrame(autoRaf);
-        autoRaf = null;
-      }
-      if (on) {
-        autoLast = 0;
-        autoRaf = requestAnimationFrame(autoStep);
-      }
-    }
-
-    function ensureReaderExtras() {
-      if (!document.querySelector('.__cg-auto-btn')) {
-        var host = document.querySelector('.rpage-floatctl__col') || document.querySelector('.rpage-floatctl');
-        if (host) {
-          var btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'rpage-floatctl__btn __cg-auto-btn';
-          btn.setAttribute('aria-label', 'Auto-scroll');
-          btn.setAttribute('aria-pressed', autoOn ? 'true' : 'false');
-          btn.title = 'Auto-scroll';
-          btn.innerHTML = autoOn ? SVG_PAUSE : SVG_PLAY;
-          if (autoOn) btn.classList.add('__cg-on');
-          btn.addEventListener('click', function (e) {
-            e.preventDefault();
-            e.stopPropagation();
-            setAutoScroll(!autoOn);
-          });
-          btn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
-          host.appendChild(btn);
-        }
-      }
-      var controls = document.querySelector('.rpage-bottombar__controls');
-      if (controls && !controls.querySelector('.__cg-scrubwrap')) {
-        var wrap = document.createElement('div');
-        wrap.className = '__cg-scrubwrap';
-        wrap.innerHTML = '<div class="__cg-scrub" role="slider" aria-label="Page progress" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1"><div class="__cg-scrub-track"><div class="__cg-scrub-fill"></div><div class="__cg-scrub-knob"></div></div></div><span class="__cg-pageind">1 / 1</span>';
-        var scrub = wrap.querySelector('.__cg-scrub');
-        var track = wrap.querySelector('.__cg-scrub-track');
-        var scrubbing = false;
-        function scrubTo(clientX) {
-          var r = track.getBoundingClientRect();
-          if (r.width <= 0) return;
-          var ratio = (clientX - r.left) / r.width;
-          ratio = Math.max(0, Math.min(1, ratio));
-          goToPage(Math.round(ratio * Math.max(0, getTotalPages() - 1)));
-        }
-        scrub.addEventListener('pointerdown', function (e) {
-          scrubbing = true;
-          try { scrub.setPointerCapture(e.pointerId); } catch (err) {}
-          e.preventDefault();
-          e.stopPropagation();
-          scrubTo(e.clientX);
-        });
-        scrub.addEventListener('pointermove', function (e) {
-          if (scrubbing) scrubTo(e.clientX);
-        });
-        scrub.addEventListener('pointerup', function () { scrubbing = false; });
-        scrub.addEventListener('pointercancel', function () { scrubbing = false; });
-        controls.insertBefore(wrap, controls.firstChild);
-      }
-    }
-
     function tagCurrentChapterRows() {
       var btns = document.querySelectorAll('.mchap-bookmark[aria-pressed="true"]');
       for (var i = 0; i < btns.length; i++) {
@@ -806,12 +642,6 @@
       if (profile) tagProfileExtras();
       if (home) tagChipsAndRings();
       if (title) tagCurrentChapterRows();
-      if (reader) {
-        ensureReaderExtras();
-        updatePageIndicator();
-      } else if (autoOn) {
-        setAutoScroll(false);
-      }
     }
 
     var uiTimer = null;
@@ -851,19 +681,6 @@
         if (open && t === open) closeMobileSearch();
       } catch (err) {}
     }, true);
-    window.addEventListener('scroll', schedulePageUpdate, { passive: true });
-    document.addEventListener('touchmove', function (e) {
-      if (!autoOn) return;
-      var t = e.target;
-      if (t && t.closest && t.closest('.__cg-scrubwrap')) return;
-      setAutoScroll(false);
-    }, { passive: true });
-    window.addEventListener('wheel', function (e) {
-      if (!autoOn) return;
-      var t = e.target;
-      if (t && t.closest && t.closest('.__cg-scrubwrap')) return;
-      setAutoScroll(false);
-    }, { passive: true });
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', scheduleGlassSync);
     }
