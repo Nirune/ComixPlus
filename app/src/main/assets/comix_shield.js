@@ -1066,6 +1066,13 @@
       return out;
     }
 
+    var AGO_UNIT = { s: 1 / 60, m: 1, h: 60, d: 1440, w: 10080, mo: 43200, y: 525600 };
+    function agoMinutes(t) {
+      var m = /(\d+)\s*(mo|s|m|h|d|w|y)\b/i.exec(t || '');
+      if (/just now|moments? ago/i.test(t || '')) return 0;
+      return m ? parseInt(m[1], 10) * AGO_UNIT[m[2].toLowerCase()] : Infinity;
+    }
+
     function scrape() {
       var data = { history: null, historyAll: [], newCh: [], popular: [], latest: [], follows: [], collections: [] };
       var secs = document.querySelectorAll('section');
@@ -1074,8 +1081,11 @@
         if (/Reading History/i.test(head)) {
           var cards = sectionCards(secs[i]);
           data.historyAll = cards;
+          // most recently read wins; a freshly opened title has no progress bar yet
+          var bestAgo = Infinity;
           for (var j = 0; j < cards.length; j++) {
-            if (cards[j].pct) { data.history = cards[j]; break; }
+            var ago = agoMinutes(cards[j].time);
+            if (ago < bestAgo) { bestAgo = ago; data.history = cards[j]; }
           }
           if (!data.history && cards.length) data.history = cards[0];
         } else if (/New Chapters/i.test(head)) {
@@ -1094,7 +1104,7 @@
     }
 
     function dataSig(d) {
-      return [d.history ? d.history.href : '', d.historyAll.length, d.newCh.length, d.popular.length, d.latest.length, d.follows.length, d.collections.length].join('|');
+      return [d.history ? d.history.href + d.history.pct + d.history.ch : '', d.historyAll.length, d.newCh.length, d.popular.length, d.latest.length, d.follows.length, d.collections.length].join('|');
     }
 
     function dataReady(d) {
@@ -1234,7 +1244,7 @@
         var track = el('div', 'cg2-track');
         var fill = el('div', 'cg2-fill');
         var pctNum = parseInt((hc.pct || '').replace('%', ''), 10);
-        fill.style.width = isNaN(pctNum) ? '50%' : pctNum + '%';
+        fill.style.width = isNaN(pctNum) ? '0%' : pctNum + '%';
         track.appendChild(fill);
         hleft.appendChild(track);
         hb.appendChild(hleft);
