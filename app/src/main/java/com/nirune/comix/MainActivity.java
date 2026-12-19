@@ -412,11 +412,24 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
+        if (webView != null) {
+            try {
+                webView.evaluateJavascript(
+                        "(window.__comixCloseMobileSearch ? window.__comixCloseMobileSearch() : false)",
+                        result -> {
+                            if (!"true".equals(result)) {
+                                if (webView.canGoBack()) {
+                                    webView.goBack();
+                                } else {
+                                    finish();
+                                }
+                            }
+                        });
+                return;
+            } catch (Exception ignored) {
+            }
         }
+        super.onBackPressed();
     }
 
     @Override

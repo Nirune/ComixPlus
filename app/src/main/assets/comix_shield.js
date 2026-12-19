@@ -194,7 +194,7 @@
   };
 
   /*
-   * Liquid glass UI layer (phases 1 to 3).
+   * Liquid glass UI layer (phases 1 to 4).
    * Phase 1 restyles existing home elements in place: floating glass
    * header, announcement card, share tiles, carousel controls, cover
    * action buttons, chapter chips and progress rings. No layout,
@@ -250,7 +250,21 @@
       'body.__cg-title .mchap-toolbar__sort{border-radius:14px !important;background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06)), rgba(10,12,16,.42) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.24) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.45), 0 6px 18px rgba(0,0,0,.3) !important;}',
       'body.__cg-title .mchap-toolbar__sort .useg__btn.is-on{border-radius:10px !important;background:linear-gradient(135deg, rgba(103,232,249,.35), rgba(34,211,238,.18)) !important;border:1px solid rgba(165,243,252,.5) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.55), 0 4px 14px rgba(34,211,238,.25) !important;}',
       'body.__cg-title .mchap-item{border-radius:16px !important;background:linear-gradient(135deg, rgba(255,255,255,.09), rgba(255,255,255,.03)), rgba(22,26,33,.92) !important;border:1px solid rgba(255,255,255,.16) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 8px 22px rgba(0,0,0,.30) !important;}',
-      'body.__cg-title .__cg-row-current{background:linear-gradient(135deg, rgba(103,232,249,.20), rgba(34,211,238,.08)), rgba(13,42,52,.92) !important;border-color:rgba(103,232,249,.45) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 8px 24px rgba(8,145,178,.25) !important;}'
+      'body.__cg-title .__cg-row-current{background:linear-gradient(135deg, rgba(103,232,249,.20), rgba(34,211,238,.08)), rgba(13,42,52,.92) !important;border-color:rgba(103,232,249,.45) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 8px 24px rgba(8,145,178,.25) !important;}',
+      'body.__cg-browse .filter-search{border-radius:14px !important;background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06)), rgba(10,12,16,.42) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.24) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.45), 0 6px 18px rgba(0,0,0,.3) !important;}',
+      'body.__cg-browse .filter-search input{background:transparent !important;}',
+      'body.__cg-browse .filter-adv-toggle{border-radius:14px !important;background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06)), rgba(10,12,16,.42) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.24) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.45), 0 6px 18px rgba(0,0,0,.3) !important;}',
+      'body.__cg-browse .filter-grid .fdrop__btn{border-radius:12px !important;background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06)), rgba(10,12,16,.42) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.24) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.45), 0 6px 18px rgba(0,0,0,.3) !important;}',
+      'body.__cg-browse .filter-actions .btn,body.__cg-browse .filter-adjust__btn{border-radius:12px !important;background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06)), rgba(10,12,16,.42) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.24) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.45), 0 6px 18px rgba(0,0,0,.3) !important;}',
+      'body.__cg-browse .view-toggle{border-radius:12px !important;background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06)), rgba(10,12,16,.42) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.24) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.45), 0 6px 18px rgba(0,0,0,.3) !important;}',
+      'body.__cg-browse .view-toggle__btn.is-active{border-radius:9px !important;background:linear-gradient(135deg, rgba(103,232,249,.35), rgba(34,211,238,.18)) !important;border:1px solid rgba(165,243,252,.5) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.55), 0 4px 14px rgba(34,211,238,.25) !important;}',
+      'body.__cg-browse .lrow{border-radius:16px !important;background:linear-gradient(135deg, rgba(255,255,255,.09), rgba(255,255,255,.03)), rgba(22,26,33,.92) !important;border:1px solid rgba(255,255,255,.16) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 8px 22px rgba(0,0,0,.30) !important;}',
+      'body.__cg-browse .lrow .poster{border-radius:12px !important;overflow:hidden !important;}',
+      'body.__cg-browse .list-grid--cards .card{border-radius:16px !important;background:linear-gradient(135deg, rgba(255,255,255,.09), rgba(255,255,255,.03)), rgba(22,26,33,.92) !important;border:1px solid rgba(255,255,255,.16) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 8px 22px rgba(0,0,0,.30) !important;}',
+      'body.__cg-browse .list-grid--cards .poster{border-radius:16px 16px 0 0 !important;overflow:hidden !important;}',
+      'body.__cg-ui .search__form,body.__cg-title .search__form{border-radius:16px !important;background:linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.07) 50%, rgba(255,255,255,.12)), rgba(10,12,16,.45) !important;-webkit-backdrop-filter:blur(16px) saturate(170%) !important;backdrop-filter:blur(16px) saturate(170%) !important;border:1px solid rgba(255,255,255,.38) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.55), 0 10px 30px rgba(0,0,0,.4) !important;}',
+      'body.__cg-ui .search__close,body.__cg-title .search__close{border-radius:10px !important;background:linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.07)) !important;-webkit-backdrop-filter:blur(10px) saturate(160%) !important;backdrop-filter:blur(10px) saturate(160%) !important;border:1px solid rgba(255,255,255,.30) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.5), 0 4px 14px rgba(0,0,0,.3) !important;color:#eaf6ff !important;}',
+      'body.__cg-ui .search__browse,body.__cg-title .search__browse{border-radius:10px !important;background:linear-gradient(135deg, rgba(103,232,249,.30), rgba(34,211,238,.16)) !important;border:1px solid rgba(165,243,252,.45) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.5) !important;}'
     ].join('\n');
 
     function isHomeRoute() {
@@ -331,6 +345,10 @@
 
     function isTitleRoute() {
       return /^\/title\/[^/]+\/?$/.test(location.pathname || '');
+    }
+
+    function isBrowseRoute() {
+      return (location.pathname || '').indexOf('/browse') === 0;
     }
 
     var SVG_PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5l7 7-7 7zM13 5l7 7-7 7z"/></svg>';
@@ -499,15 +517,53 @@
       }
     }
 
+    var searchUserClosed = false;
+
+    function closeMobileSearch() {
+      var c = document.querySelector('.search.is-mobile-open');
+      if (!c) return false;
+      try {
+        var input = c.querySelector('input');
+        if (input) {
+          var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value');
+          if (setter && setter.set) setter.set.call(input, '');
+          else input.value = '';
+          input.dispatchEvent(new InputEvent('input', { bubbles: true }));
+          if (document.activeElement === input) input.blur();
+        }
+      } catch (e) {}
+      // Close through the site toggle so its own state closes too, not
+      // just the CSS class. Its handler listens to mousedown, not click,
+      // and removing the CSS class alone desyncs that state.
+      var toggle = c.querySelector('.search-toggle');
+      if (toggle) {
+        try {
+          toggle.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+        } catch (e) {}
+      }
+      if (c.classList.contains('is-mobile-open')) {
+        c.classList.remove('is-mobile-open');
+      }
+      searchUserClosed = true;
+      return true;
+    }
+    window.__comixCloseMobileSearch = closeMobileSearch;
+
     function syncGlassUI() {
       if (!document.body) return;
       var home = isHomeRoute();
       var reader = isReaderRoute();
       var title = isTitleRoute();
+      var browse = isBrowseRoute();
       document.body.classList.toggle('__cg-ui', home);
       document.body.classList.toggle('__cg-reader', reader);
       document.body.classList.toggle('__cg-title', title);
+      document.body.classList.toggle('__cg-browse', browse);
       injectGlassCss();
+      if (searchUserClosed) {
+        var sc = document.querySelector('.search.is-mobile-open');
+        if (sc) sc.classList.remove('is-mobile-open');
+      }
       if (home) tagChipsAndRings();
       if (title) tagCurrentChapterRows();
       if (reader) {
@@ -539,6 +595,22 @@
     }
 
     window.addEventListener('popstate', scheduleGlassSync);
+    document.addEventListener('click', function (e) {
+      try {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        if (t.closest('.search-toggle')) {
+          searchUserClosed = false;
+          return;
+        }
+        if (t.closest('.search__close')) {
+          closeMobileSearch();
+          return;
+        }
+        var open = document.querySelector('.search.is-mobile-open');
+        if (open && t === open) closeMobileSearch();
+      } catch (err) {}
+    }, true);
     window.addEventListener('scroll', schedulePageUpdate, { passive: true });
     document.addEventListener('touchmove', function (e) {
       if (!autoOn) return;
