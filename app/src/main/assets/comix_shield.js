@@ -104,7 +104,7 @@
 
   function shouldRemove(el) {
     if (!el || el.nodeType !== 1) return false;
-    if (el.id === '__comix_shield_css' || el.id === '__comix_glass_css' || el.id === '__cg_home2') return false;
+    if (el.id === '__comix_shield_css' || el.id === '__comix_glass_css' || el.id === '__cg_home2' || el.id === '__cg_dock') return false;
     var tag = el.tagName;
 
     // Third-party ad scripts / frames loading from a known ad host.
@@ -240,6 +240,60 @@
     });
   }
   try { applyAccent(); } catch (e) {}
+
+  // Bottom dock shared by the home overlay and the in-place glass pages.
+  var DOCK_DEFS = [
+    ['Home', '/home', '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9v11h14V9"/>'],
+    ['Browse', '/browse', '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'],
+    ['Community', '/community', '<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/>'],
+    ['Profile', '/user', '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/>'],
+    ['Settings', null, '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>']
+  ];
+  function dockGo(href) {
+    // SPA navigation through the site's router; falls back to a full load
+    try {
+      history.pushState(null, '', href);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    } catch (e) { location.href = href; }
+  }
+  function buildDock(active) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var dock = document.createElement('div');
+    dock.className = 'cg2-dock cg2-glass';
+    DOCK_DEFS.forEach(function (dd) {
+      var item = document.createElement('a');
+      item.className = 'cg2-dockitem' + (dd[1] && dd[1] === active ? ' on' : '');
+      if (dd[1]) {
+        item.href = dd[1];
+        item.addEventListener('click', function (e) {
+          if (e.button || e.ctrlKey || e.metaKey) return;
+          e.preventDefault();
+          if (location.pathname + location.search !== dd[1]) dockGo(dd[1]);
+        });
+      } else {
+        // opens the site's own Settings dialog (mounted on <body>, above the overlay by CSS)
+        item.addEventListener('click', function () {
+          var sb = document.querySelector('button.icon-btn[aria-label="Settings"]');
+          if (sb) sb.click();
+        });
+      }
+      var ic = document.createElement('span');
+      ic.className = 'cg2-ic';
+      var s = document.createElementNS(NS, 'svg');
+      s.setAttribute('width', 18); s.setAttribute('height', 18);
+      s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none');
+      s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '2.1');
+      s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round');
+      s.innerHTML = dd[2];
+      ic.appendChild(s);
+      item.appendChild(ic);
+      var lb = document.createElement('span');
+      lb.textContent = dd[0];
+      item.appendChild(lb);
+      dock.appendChild(item);
+    });
+    return dock;
+  }
 
   function initGlassUI() {
     var GLASS_CSS = [
@@ -466,6 +520,13 @@
       'body.__cg-collections .mpage__chip{border-radius:999px !important;background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06)), rgba(10,12,16,.42) !important;-webkit-backdrop-filter:blur(10px) saturate(160%) !important;backdrop-filter:blur(10px) saturate(160%) !important;border:1px solid rgba(255,255,255,.26) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.4), 0 4px 14px rgba(0,0,0,.3) !important;}',
       'body.__cg-collections .cm-widget__sort{border-radius:12px !important;background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06)), rgba(10,12,16,.42) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.24) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.45), 0 6px 18px rgba(0,0,0,.3) !important;}',
       'body.__cg-collections .cm-widget__sort .useg__btn.is-on{border-radius:9px !important;background:linear-gradient(135deg, rgba(var(--cg-a3,103,232,249),.35), rgba(var(--cg-a4,34,211,238),.18)) !important;border:1px solid rgba(var(--cg-a2,165,243,252),.5) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.55), 0 4px 14px rgba(var(--cg-a4,34,211,238),.25) !important;}',
+      '#__cg_dock{position:fixed;left:12px;right:12px;bottom:max(8px,env(safe-area-inset-bottom));z-index:140;display:flex;justify-content:space-around;align-items:center;border-radius:24px;padding:10px 8px;background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.06)),rgba(13,17,23,.72);-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 1px rgba(255,255,255,.35),0 8px 24px rgba(0,0,0,.35);font-family:inherit;}',
+      '#__cg_dock .cg2-dockitem{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9.5px;font-weight:700;color:#8b98a9;text-decoration:none;cursor:pointer;}',
+      '#__cg_dock .cg2-dockitem.on{color:#fff;}',
+      '#__cg_dock .cg2-dockitem .cg2-ic{width:38px;height:38px;border-radius:14px;display:grid;place-items:center;}',
+      '#__cg_dock .cg2-dockitem.on .cg2-ic{background:linear-gradient(135deg,rgba(var(--cg-a3,103,232,249),.38),rgba(var(--cg-a4,34,211,238),.18));border:1px solid rgba(var(--cg-a2,165,243,252),.5);box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 6px 16px rgba(var(--cg-a4,34,211,238),.3);color:rgb(var(--cg-a2,165,243,252));}',
+      'body.__cg-dock{padding-bottom:96px !important;}',
+      'body:has(input:focus,textarea:focus) #__cg_dock{display:none;}',
       'body .ubtn--primary{background-image:linear-gradient(135deg, rgba(255,255,255,.38), rgba(255,255,255,.10) 55%, rgba(255,255,255,.18)) !important;border:1px solid rgba(255,255,255,.55) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.45), 0 6px 20px rgba(var(--cg-a4,34,211,238),.30) !important;}'
     ].join('\n');
 
@@ -742,6 +803,19 @@
       }
     }
 
+    // Persistent bottom dock on the main in-place pages (the home overlay has its own).
+    function syncDock(show) {
+      var d = document.getElementById('__cg_dock');
+      document.body.classList.toggle('__cg-dock', !!show);
+      if (!show) { if (d) d.remove(); return; }
+      var active = isBrowseRoute() ? '/browse' : isCommunityRoute() ? '/community' : isProfileRoute() ? '/user' : '';
+      if (d && d.getAttribute('data-active') === active) return;
+      var n = buildDock(active);
+      n.id = '__cg_dock';
+      n.setAttribute('data-active', active);
+      if (d) d.replaceWith(n); else document.body.appendChild(n);
+    }
+
     // Cheap and idempotent: runs synchronously on navigation so the glass CSS is
     // active in the same frame the new route renders (no stock-style flash).
     function syncRouteClasses() {
@@ -762,6 +836,7 @@
       document.body.classList.toggle('__cg-collections', collections);
       document.body.classList.toggle('__cg-global', global);
       document.body.classList.toggle('__cg-profile', profile);
+      syncDock(browse || community || profile || collections);
       injectGlassCss();
       return global;
     }
@@ -1333,28 +1408,7 @@
         overlay.appendChild(cwrap);
       }
       // dock
-      var dock = el('div', 'cg2-dock cg2-glass');
-      var dockDefs = [
-        ['Home', '/home', true, '<path d="M3 10.5L12 3l9 7.5"/><path d="M5 9v11h14V9"/>'],
-        ['Browse', '/browse', false, '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>'],
-        ['Community', '/community', false, '<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z"/>'],
-        ['Profile', '/user', false, '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5"/>'],
-        ['Settings', null, false, '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>']
-      ];
-      dockDefs.forEach(function (dd) {
-        var item = el('a', 'cg2-dockitem' + (dd[2] ? ' on' : ''));
-        if (dd[1]) item.href = dd[1];
-        else item.addEventListener('click', function () {
-          // opens the site's own Settings dialog (mounted on <body>, lifted above the overlay by CSS)
-          var sb = document.querySelector('button.icon-btn[aria-label="Settings"]');
-          if (sb) sb.click();
-        });
-        var ic = el('span', 'cg2-ic');
-        ic.appendChild(svg(dd[3], 18));
-        item.appendChild(ic);
-        item.appendChild(el('span', '', dd[0]));
-        dock.appendChild(item);
-      });
+      var dock = buildDock('/home');
       overlay.appendChild(dock);
       overlay.scrollTop = 0;
     }
