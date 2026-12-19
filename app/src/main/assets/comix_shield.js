@@ -937,7 +937,6 @@
     var overlay = null;
     var tries = 0;
     var shownTries = 0;
-    var enriched = false;
     // the machine lives for the whole page: the app may load on any route and reach home via SPA
     var state = isHome2Route() ? 'seeking' : 'away';
     var poll = null;
@@ -1103,8 +1102,11 @@
       return data;
     }
 
+    // Covers the content, not just the counts: the site refreshes its cached rails
+    // after first paint and the order or members can change at the same length.
     function dataSig(d) {
-      return [d.history ? d.history.href + d.history.pct + d.history.ch : '', d.historyAll.length, d.newCh.length, d.popular.length, d.latest.length, d.follows.length, d.collections.length].join('|');
+      function ids(list) { return list.slice(0, 20).map(function (c) { return c.href + '#' + c.pct + c.ch; }).join(','); }
+      return [d.history ? d.history.href + d.history.pct + d.history.ch + d.history.time : '', ids(d.historyAll), ids(d.newCh), ids(d.popular), ids(d.latest), ids(d.follows), d.collections.length].join('|');
     }
 
     function dataReady(d) {
@@ -1271,8 +1273,7 @@
       overlay.appendChild(chips);
       // rails
       if (d.newCh.length >= 1) overlay.appendChild(railSection('New chapters from follows', '/user?tab=titles', d.newCh, 20));
-      var histRest = d.historyAll.filter(function (c) { return !d.history || c.href !== d.history.href; });
-      if (histRest.length >= 1) overlay.appendChild(railSection('Reading history', '/user?tab=history', histRest, 20));
+      if (d.historyAll.length >= 1) overlay.appendChild(railSection('Reading history', '/user?tab=history', d.historyAll, 20));
       if (d.popular.length >= 2) {
         var pwrap = el('div', '');
         var phead = el('div', 'cg2-sechead');
@@ -1388,13 +1389,16 @@
         if (state === 'leaving') {
           // came back to home before the new route replaced it
           clearInterval(leaveTimer);
-          state = 'shown'; enriched = false; shownTries = 0; lastSig = '';
+          state = 'shown'; shownTries = 0; lastSig = '';
           return;
         }
-        if (state === 'away') { state = 'seeking'; tries = 0; enriched = false; shownTries = 0; }
+        if (state === 'away') { state = 'seeking'; tries = 0; shownTries = 0; }
         if (state === 'shown') {
-          if (enriched) return;
           shownTries++;
+          // fast for the first ~21s (lazy sections), then every ~2s (site refetches on focus)
+          if (shownTries > 60 && shownTries % 6) return;
+          // never wipe a half-typed search
+          if (overlay && overlay.querySelector('.cg2-searchsheet.open')) return;
           var d2 = scrape();
           var sig2 = dataSig(d2);
           if (sig2 !== lastSig) {
@@ -1403,8 +1407,6 @@
             if (overlay) overlay.scrollTop = keepScroll;
             lastSig = sig2;
           }
-          // lazy sections keep arriving for a while after first paint
-          if (shownTries >= 60) enriched = true;
           return;
         }
         if (state === 'fallback') {
@@ -1422,7 +1424,6 @@
             state = 'shown';
             shownTries = 0;
             lastSig = dataSig(d);
-            enriched = false;
             return;
           }
           if (tries >= 48) { hideOverlay(); tries = 0; state = 'fallback'; }
