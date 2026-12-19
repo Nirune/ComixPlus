@@ -804,10 +804,13 @@
     }
 
     // Persistent bottom dock on the main in-place pages (the home overlay has its own).
-    function syncDock(show) {
+    function syncDock(show, holding) {
       var d = document.getElementById('__cg_dock');
-      document.body.classList.toggle('__cg-dock', !!show);
-      if (!show) { if (d) d.remove(); return; }
+      if (!show) {
+        if (!holding) { document.body.classList.remove('__cg-dock'); if (d) d.remove(); }
+        return;
+      }
+      document.body.classList.add('__cg-dock');
       var active = isBrowseRoute() ? '/browse' : isCommunityRoute() ? '/community' : isProfileRoute() ? '/user' : '';
       if (d && d.getAttribute('data-active') === active) return;
       var n = buildDock(active);
@@ -816,27 +819,36 @@
       if (d) d.replaceWith(n); else document.body.appendChild(n);
     }
 
-    // Cheap and idempotent: runs synchronously on navigation so the glass CSS is
-    // active in the same frame the new route renders (no stock-style flash).
+    // Cheap and idempotent: runs synchronously on navigation so the glass CSS for the
+    // new route is active in the same frame it renders (no stock-style flash).
+    // The previous route's classes are kept until its page unmounts, otherwise the
+    // old page would flash its stock look while React is still rendering the new one.
+    var routeKey = null, holdProbe = null, holdUntil = 0, holdTimer = null;
     function syncRouteClasses() {
       if (!document.body) return;
+      var key = location.pathname;
+      if (routeKey !== null && key !== routeKey) {
+        holdProbe = document.querySelector('#app-root main > *');
+        holdUntil = Date.now() + 1500;
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(syncRouteClasses, 1550);
+      }
+      routeKey = key;
+      var holding = !!holdProbe && holdProbe.isConnected && Date.now() < holdUntil;
+      if (!holding) holdProbe = null;
       var home = isHomeRoute();
-      var reader = isReaderRoute();
-      var title = isTitleRoute();
       var browse = isBrowseRoute();
       var community = isCommunityRoute();
       var profile = isProfileRoute();
       var collections = isCollectionsRoute();
-      var global = home || title || browse || community || profile || collections;
-      document.body.classList.toggle('__cg-ui', home);
-      document.body.classList.toggle('__cg-reader', reader);
-      document.body.classList.toggle('__cg-title', title);
-      document.body.classList.toggle('__cg-browse', browse);
-      document.body.classList.toggle('__cg-community', community);
-      document.body.classList.toggle('__cg-collections', collections);
-      document.body.classList.toggle('__cg-global', global);
-      document.body.classList.toggle('__cg-profile', profile);
-      syncDock(browse || community || profile || collections);
+      var global = home || isTitleRoute() || browse || community || profile || collections;
+      var cl = document.body.classList;
+      [['__cg-ui', home], ['__cg-reader', isReaderRoute()], ['__cg-title', isTitleRoute()],
+       ['__cg-browse', browse], ['__cg-community', community], ['__cg-collections', collections],
+       ['__cg-global', global], ['__cg-profile', profile]].forEach(function (c) {
+        if (c[1]) cl.add(c[0]); else if (!holding) cl.remove(c[0]);
+      });
+      syncDock(browse || community || profile || collections, holding);
       injectGlassCss();
       return global;
     }
