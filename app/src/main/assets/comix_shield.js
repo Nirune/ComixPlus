@@ -986,12 +986,13 @@
     }
 
     function scrape() {
-      var data = { history: null, newCh: [], popular: [], latest: [], follows: [], collections: [] };
+      var data = { history: null, historyAll: [], newCh: [], popular: [], latest: [], follows: [], collections: [] };
       var secs = document.querySelectorAll('section');
       for (var i = 0; i < secs.length; i++) {
         var head = txt(secs[i].querySelector('h2,h3'));
         if (/Reading History/i.test(head)) {
           var cards = sectionCards(secs[i]);
+          data.historyAll = cards;
           for (var j = 0; j < cards.length; j++) {
             if (cards[j].pct) { data.history = cards[j]; break; }
           }
@@ -1012,7 +1013,7 @@
     }
 
     function dataSig(d) {
-      return [d.history ? d.history.href : '', d.newCh.length, d.popular.length, d.latest.length, d.follows.length, d.collections.length].join('|');
+      return [d.history ? d.history.href : '', d.historyAll.length, d.newCh.length, d.popular.length, d.latest.length, d.follows.length, d.collections.length].join('|');
     }
 
     function dataReady(d) {
@@ -1035,7 +1036,7 @@
       return cover;
     }
 
-    function railSection(title, seeHref, cards) {
+    function railSection(title, seeHref, cards, max) {
       var wrap = el('div', '');
       var head = el('div', 'cg2-sechead');
       head.appendChild(el('h2', '', title));
@@ -1044,7 +1045,7 @@
       head.appendChild(see);
       wrap.appendChild(head);
       var rail = el('div', 'cg2-rail');
-      cards.slice(0, 10).forEach(function (c) {
+      cards.slice(0, max || 10).forEach(function (c) {
         var a = el('a', 'cg2-card');
         a.href = c.href;
         a.appendChild(coverEl(c));
@@ -1176,7 +1177,9 @@
       });
       overlay.appendChild(chips);
       // rails
-      if (d.newCh.length >= 2) overlay.appendChild(railSection('New chapters', '/browse', d.newCh));
+      if (d.newCh.length >= 1) overlay.appendChild(railSection('New chapters from follows', '/user?tab=titles', d.newCh, 20));
+      var histRest = d.historyAll.filter(function (c) { return !d.history || c.href !== d.history.href; });
+      if (histRest.length >= 1) overlay.appendChild(railSection('Reading history', '/user?tab=history', histRest, 20));
       if (d.popular.length >= 2) {
         var pwrap = el('div', '');
         var phead = el('div', 'cg2-sechead');
