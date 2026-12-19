@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comix Plus — Liquid Glass Concept</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 6px 0 20px;
+  }
+  .stage-card {
+    background:
+      radial-gradient(900px 500px at 15% 10%, rgba(0, 200, 240, .14), transparent 60%),
+      radial-gradient(900px 600px at 85% 90%, rgba(140, 90, 255, .12), transparent 60%),
+      #0b0e14;
+    border-radius: var(--radius, 20px);
+    padding: 26px 18px 30px;
+    color: #eef3f8;
+  }
+  .head { max-width: 1020px; margin: 0 auto 22px; display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .head h1 { font-size: 22px; font-weight: 800; letter-spacing: .2px; }
+  .head h1 .x { color: #22d3ee; }
+  .head p { color: #93a3b8; font-size: 13px; margin-top: 4px; }
+  .chip-note {
+    font-size: 12px; color: #bfeaff; padding: 8px 14px; border-radius: 999px;
+    background: rgba(34, 211, 238, .12); border: 1px solid rgba(34, 211, 238, .35);
+  }
+  .stage { display: flex; gap: 44px; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
+  .col { text-align: center; }
+  .col .cap { margin-top: 14px; font-size: 13px; color: #9fb0c3; letter-spacing: .4px; }
+  .col .cap b { color: #e8f2fb; }
+
+  /* ---------- phone frame ---------- */
+  .phone {
+    width: 360px; height: 780px; border-radius: 54px; padding: 10px;
+    background: linear-gradient(160deg, #2a2f38, #0c0e12 55%, #1c2027);
+    box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .screen {
+    position: relative; width: 100%; height: 100%; border-radius: 45px; overflow: hidden;
+    background: #12151c;
+  }
+  .statusbar {
+    position: relative; z-index: 30; height: 46px; padding: 14px 26px 0;
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 13px; font-weight: 700; color: #f2f6fb;
+    text-shadow: 0 1px 8px rgba(0,0,0,.35);
+  }
+  .statusbar .sicons { display: flex; gap: 6px; align-items: center; }
+  .battery { width: 24px; height: 12px; border: 1.5px solid rgba(255,255,255,.75); border-radius: 4px; position: relative; }
+  .battery::after { content: ""; position: absolute; inset: 2px; width: 65%; background: #fff; border-radius: 1.5px; }
+  .battery::before { content: ""; position: absolute; right: -5px; top: 3px; width: 2.5px; height: 5px; background: rgba(255,255,255,.75); border-radius: 2px; }
+
+  /* ---------- liquid glass primitives ---------- */
+  .glass {
+    position: relative;
+    background: linear-gradient(135deg, rgba(255,255,255,.26), rgba(255,255,255,.10) 42%, rgba(255,255,255,.05) 70%, rgba(255,255,255,.12));
+    -webkit-backdrop-filter: blur(18px) saturate(185%) brightness(1.06);
+    backdrop-filter: blur(18px) saturate(185%) brightness(1.06);
+    border: 1px solid rgba(255,255,255,.38);
+    box-shadow:
+      inset 0 1px 1px rgba(255,255,255,.65),
+      inset 0 -1px 1px rgba(255,255,255,.10),
+      inset 1px 0 1px rgba(255,255,255,.18),
+      0 10px 34px rgba(0,0,0,.38);
+  }
+  .glass::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(120% 70% at 18% 0%, rgba(255,255,255,.5), transparent 55%);
+    opacity: .55;
+  }
+  .glass-btn {
+    display: grid; place-items: center; border-radius: 999px; color: #f4f9ff; cursor: pointer; flex: none;
+  }
+  .glass-btn svg, .tab svg, .searchpill svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; position: relative; z-index: 1; }
+  .cyan-glass {
+    background: linear-gradient(135deg, rgba(103,232,249,.55), rgba(34,211,238,.28) 55%, rgba(8,145,178,.35));
+    border-color: rgba(165,243,252,.65);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.8), inset 0 -1px 1px rgba(8,145,178,.35), 0 8px 26px rgba(34,211,238,.35);
+  }
+
+  /* ---------- screen 1: browse ---------- */
+  .sitehead {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 20px 0; position: relative; z-index: 5;
+  }
+  .logo { display: flex; align-items: center; gap: 9px; font-weight: 900; letter-spacing: 1.5px; font-size: 19px; }
+  .logo .mark {
+    width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center;
+    color: #22d3ee; font-size: 19px; font-weight: 900; font-style: italic;
+    border: 2px solid rgba(255,255,255,.85); border-right-color: transparent; border-bottom-color: transparent;
+    transform: rotate(-4deg);
+  }
+  .logo .dot { color: #22d3ee; }
+  .sitehead .acts { display: flex; gap: 16px; color: #c7d3e2; }
+  .sitehead .acts svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .searchpill {
+    position: relative; z-index: 20; margin: 14px 16px 0; height: 52px; border-radius: 999px;
+    display: flex; align-items: center; gap: 10px; padding: 0 18px; color: #dbe7f3;
+  }
+  .searchpill span { font-size: 14px; color: rgba(238,245,252,.75); position: relative; z-index: 1; }
+  .searchpill .mic { margin-left: auto; color: #67e8f9; }
+
+  .hero {
+    position: relative; margin: 14px 16px 0; height: 232px; border-radius: 28px; overflow: hidden;
+    background:
+      radial-gradient(420px 220px at 78% 8%, rgba(255, 196, 110, .85), transparent 55%),
+      radial-gradient(500px 300px at 12% 95%, rgba(124, 58, 237, .9), transparent 60%),
+      linear-gradient(150deg, #312e81 0%, #155e75 48%, #0f766e 100%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 18px 40px rgba(0,0,0,.45);
+  }
+  .hero::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.16) 45%, transparent 60%);
+  }
+  .hero .moon { position: absolute; right: 42px; top: 30px; width: 74px; height: 74px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff7e0, #fbbf24 70%);
+    box-shadow: 0 0 44px rgba(251,191,36,.65); }
+  .hero .fig { position: absolute; right: 96px; bottom: 0; width: 130px; height: 190px;
+    background: linear-gradient(180deg, rgba(15,23,42,.95), rgba(15,23,42,.55));
+    clip-path: polygon(38% 0, 62% 0, 78% 22%, 92% 55%, 100% 100%, 0 100%, 8% 55%, 22% 22%);
+  }
+  .hero .fig::before { content: ""; position: absolute; left: 44px; top: 4px; width: 42px; height: 42px; border-radius: 50%;
+    background: linear-gradient(180deg, #fde68a, #f59e0b); box-shadow: 0 0 0 6px rgba(253,230,138,.25); }
+  .hero .info { position: absolute; left: 18px; bottom: 16px; right: 18px; z-index: 2; }
+  .hero .tagrow { display: flex; gap: 8px; margin-bottom: 10px; }
+  .htag { font-size: 11px; font-weight: 700; padding: 6px 11px; border-radius: 999px; color: #eaf6ff; }
+  .hero h2 { font-size: 24px; font-weight: 900; line-height: 1.12; text-shadow: 0 2px 14px rgba(0,0,0,.5); max-width: 230px; }
+  .hero .sub { font-size: 12.5px; color: rgba(238,245,252,.85); margin-top: 5px; }
+  .readbtn { position: absolute; right: 16px; bottom: 16px; z-index: 3; height: 44px; padding: 0 18px; border-radius: 999px;
+    display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 14px; color: #ecfeff; cursor: pointer; }
+  .readbtn svg { width: 15px; height: 15px; fill: currentColor; position: relative; z-index: 1; }
+  .readbtn span { position: relative; z-index: 1; }
+
+  .sect { display: flex; align-items: baseline; justify-content: space-between; padding: 20px 20px 0; }
+  .sect h3 { font-size: 16px; font-weight: 800; }
+  .sect span { font-size: 12.5px; color: #67e8f9; font-weight: 700; }
+
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; padding: 12px 16px 0; }
+  .card .cv { height: 142px; border-radius: 16px; position: relative; overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 10px 24px rgba(0,0,0,.4); }
+  .card .cv::after { content: ""; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.18), transparent 45%); }
+  .card p { font-size: 11.5px; font-weight: 700; line-height: 1.3; margin-top: 7px; color: #e2eaf4;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card small { font-size: 10.5px; color: #8fa2b8; }
+  .g1 { background: radial-gradient(220px 160px at 80% 0%, #f9a8d4, transparent 60%), linear-gradient(160deg, #701a75, #312e81); }
+  .g2 { background: radial-gradient(220px 160px at 20% 0%, #67e8f9, transparent 60%), linear-gradient(160deg, #164e63, #0f172a); }
+  .g3 { background: radial-gradient(220px 160px at 85% 20%, #fbbf24, transparent 55%), linear-gradient(160deg, #7c2d12, #450a0a); }
+  .g4 { background: radial-gradient(220px 160px at 15% 85%, #a5b4fc, transparent 60%), linear-gradient(160deg, #1e3a8a, #111827); }
+  .g5 { background: radial-gradient(220px 160px at 80% 90%, #6ee7b7, transparent 60%), linear-gradient(160deg, #065f46, #022c22); }
+  .g6 { background: radial-gradient(220px 160px at 50% 0%, #fda4af, transparent 60%), linear-gradient(160deg, #881337, #1f2937); }
+
+  .tabbar {
+    position: absolute; z-index: 25; left: 16px; right: 16px; bottom: 16px; height: 70px; border-radius: 999px;
+    display: flex; align-items: center; justify-content: space-around; padding: 0 10px;
+  }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; color: rgba(238,245,252,.72);
+    font-size: 10.5px; font-weight: 700; padding: 9px 14px; border-radius: 999px; position: relative; z-index: 1; }
+  .tab.on {
+    color: #e0faff;
+    background: linear-gradient(135deg, rgba(255,255,255,.34), rgba(255,255,255,.12));
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.7), 0 4px 16px rgba(0,0,0,.25), 0 0 0 1px rgba(255,255,255,.25) inset;
+    text-shadow: 0 0 12px rgba(34,211,238,.8);
+  }
+  .tab.on svg { color: #7dd3fc; filter: drop-shadow(0 0 6px rgba(34,211,238,.9)); }
+
+  /* ---------- screen 2: reader ---------- */
+  .reader-bg { position: absolute; inset: 0; }
+  .panel { position: relative; height: 44%; overflow: hidden;
+    background:
+      radial-gradient(300px 200px at 82% 24%, rgba(255,255,255,.9) 0 30px, rgba(255,255,255,.22) 32px, transparent 90px),
+      linear-gradient(180deg, #431407 0%, #9a3412 30%, #c2410c 52%, #571407 78%, #1c0a00 100%);
+  }
+  .panel.p2 { height: 56%;
+    background:
+      repeating-linear-gradient(115deg, rgba(255,255,255,.10) 0 3px, transparent 3px 16px),
+      radial-gradient(360px 240px at 18% 12%, rgba(103,232,249,.8), transparent 60%),
+      linear-gradient(180deg, #0e7490, #164e63 55%, #082f3a);
+  }
+  .skyline { position: absolute; left: 0; right: 0; bottom: 0; height: 38%; background: #120602;
+    clip-path: polygon(0 42%, 9% 42%, 9% 18%, 17% 18%, 17% 34%, 26% 34%, 26% 8%, 33% 8%, 33% 26%, 44% 26%, 44% 12%, 52% 12%, 52% 38%, 63% 38%, 63% 20%, 74% 20%, 74% 42%, 85% 42%, 85% 28%, 93% 28%, 93% 48%, 100% 48%, 100% 100%, 0 100%); }
+  .skyline.b { background: rgba(4,20,28,.92); }
+  .fig2 { position: absolute; left: 50%; bottom: 0; transform: translateX(-58%); width: 120px; height: 210px;
+    background: linear-gradient(180deg, #1f1302, rgba(28,10,0,.6));
+    clip-path: polygon(40% 0, 60% 0, 72% 18%, 86% 48%, 97% 100%, 3% 100%, 14% 48%, 28% 18%); }
+  .fig2::before { content: ""; position: absolute; left: 38px; top: 2px; width: 44px; height: 44px; border-radius: 50%;
+    background: radial-gradient(circle at 40% 35%, #fff1d6, #d97706 75%); }
+  .sword { position: absolute; left: 56%; bottom: 118px; width: 150px; height: 6px; border-radius: 3px;
+    background: linear-gradient(90deg, #e2e8f0, #67e8f9); transform: rotate(-32deg); transform-origin: left center;
+    box-shadow: 0 0 18px rgba(103,232,249,.9); }
+
+  .rtop { position: absolute; z-index: 20; top: 54px; left: 14px; right: 14px; display: flex; align-items: center; gap: 10px; }
+  .rtitle { flex: 1; height: 50px; border-radius: 999px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .rtitle b { font-size: 13.5px; position: relative; z-index: 1; line-height: 1.15; }
+  .rtitle span { font-size: 11px; color: #a5f3fc; position: relative; z-index: 1; font-weight: 700; }
+  .rbtn { width: 50px; height: 50px; }
+  .rbtn.saved { color: #67e8f9; }
+  .rbtn.saved svg { fill: rgba(103,232,249,.85); filter: drop-shadow(0 0 8px rgba(34,211,238,.9)); }
+
+  .autoscroll { position: absolute; z-index: 20; top: 118px; right: 14px; height: 38px; border-radius: 999px;
+    display: flex; align-items: center; gap: 8px; padding: 0 8px 0 14px; font-size: 12px; font-weight: 700; color: #eaf6ff; }
+  .autoscroll span { position: relative; z-index: 1; }
+  .switch { width: 42px; height: 26px; border-radius: 999px; position: relative; z-index: 1; flex: none;
+    background: linear-gradient(135deg, rgba(103,232,249,.9), rgba(8,145,178,.9));
+    box-shadow: inset 0 1px 2px rgba(255,255,255,.7), 0 2px 10px rgba(34,211,238,.5); }
+  .switch::after { content: ""; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffffff, #cffafe 70%); box-shadow: 0 1px 5px rgba(0,0,0,.35); }
+
+  .dots { position: absolute; z-index: 15; right: 12px; top: 50%; transform: translateY(-50%);
+    display: flex; flex-direction: column; gap: 7px; padding: 12px 8px; border-radius: 999px; }
+  .dots i { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.45); position: relative; z-index: 1; }
+  .dots i.on { background: #67e8f9; box-shadow: 0 0 8px rgba(34,211,238,.95); height: 16px; border-radius: 99px; }
+
+  .rcontrols { position: absolute; z-index: 25; left: 14px; right: 14px; bottom: 18px; border-radius: 30px; padding: 14px 16px 13px; }
+  .scrub { position: relative; z-index: 1; height: 5px; border-radius: 99px; background: rgba(255,255,255,.25);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.35); margin-bottom: 13px; }
+  .scrub .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 38%; border-radius: 99px;
+    background: linear-gradient(90deg, #22d3ee, #a5f3fc); box-shadow: 0 0 12px rgba(34,211,238,.8); }
+  .scrub .knob { position: absolute; left: 38%; top: 50%; transform: translate(-50%,-50%); width: 17px; height: 17px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffffff, #dbeafe 65%, #93c5fd);
+    border: 1px solid rgba(255,255,255,.8); box-shadow: 0 2px 10px rgba(0,0,0,.45), 0 0 12px rgba(103,232,249,.7); }
+  .rrow { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; }
+  .rnav { height: 44px; padding: 0 16px; border-radius: 999px; display: flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 800; color: #eaf6ff; cursor: pointer; }
+  .rnav svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; position: relative; z-index: 1; }
+  .rnav span { position: relative; z-index: 1; }
+  .pageind { font-size: 13px; font-weight: 800; color: #eaf6ff; position: relative; z-index: 1; }
+  .pageind small { color: rgba(234,246,255,.6); font-weight: 700; }
+</style>
+</head>
+<body>
+  <div class="stage-card">
+  <div class="stage">
+    <!-- ============ SCREEN 1: BROWSE ============ -->
+    <div class="col">
+      <div class="phone"><div class="screen">
+        <div class="statusbar">
+          <span>19:21</span>
+          <span class="sicons">
+            <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1" fill="#fff"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="#fff"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="#fff"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="#fff" opacity=".45"/></svg>
+            <span class="battery"></span>
+          </span>
+        </div>
+
+        <div class="sitehead">
+          <div class="logo"><span class="mark">X</span>COMIX<span class="dot">.</span></div>
+          <div class="acts">
+            <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.2.61.87 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.6 0-1.27.4-1.51 1z"/></svg>
+          </div>
+        </div>
+
+        <div class="searchpill glass">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <span>Cari judul, author, genre...</span>
+          <svg class="mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><path d="M12 18v4"/></svg>
+        </div>
+
+        <div class="hero">
+          <div class="moon"></div><div class="fig"></div>
+          <div class="info">
+            <div class="tagrow">
+              <span class="htag glass">#1 Trending</span>
+              <span class="htag glass">Manhwa</span>
+            </div>
+            <h2>Moonlit Sword Saga</h2>
+            <div class="sub">Ch. 148 — baru aja update</div>
+          </div>
+          <div class="readbtn glass cyan-glass">
+            <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span>Baca</span>
+          </div>
+        </div>
+
+        <div class="sect"><h3>Latest updates</h3><span>Lihat semua</span></div>
+        <div class="grid">
+          <div class="card"><div class="cv g1"></div><p>Romance of the Duke's Library</p><small>Ch. 62 · 12m</small></div>
+          <div class="card"><div class="cv g2"></div><p>Return of the Fallen Knight</p><small>Ch. 35 · 26m</small></div>
+          <div class="card"><div class="cv g3"></div><p>Emperor's Secret Recipe</p><small>Ch. 91 · 1h</small></div>
+          <div class="card"><div class="cv g4"></div><p>Starlight Academy Days</p><small>Ch. 18 · 2h</small></div>
+          <div class="card"><div class="cv g5"></div><p>The Herbarium Witch</p><small>Ch. 44 · 3h</small></div>
+          <div class="card"><div class="cv g6"></div><p>Love Letter in Spring Rain</p><small>Ch. 27 · 5h</small></div>
+        </div>
+
+        <div class="tabbar glass">
+          <div class="tab">
+            <svg viewBox="0 0 24 24"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg>
+            <span>Beranda</span>
+          </div>
+          <div class="tab on">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
+            <span>Jelajah</span>
+          </div>
+          <div class="tab">
+            <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>
+            <span>Koleksi</span>
+          </div>
+          <div class="tab">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+            <span>Profil</span>
+          </div>
+        </div>
+      </div></div>
+      <div class="cap"><b>Browse</b> — search pill + tab bar melayang</div>
+    </div>
+
+    <!-- ============ SCREEN 2: READER ============ -->
+    <div class="col">
+      <div class="phone"><div class="screen">
+        <div class="reader-bg">
+          <div class="panel"><div class="skyline"></div><div class="fig2"></div><div class="sword"></div></div>
+          <div class="panel p2"><div class="skyline b"></div></div>
+        </div>
+
+        <div class="statusbar">
+          <span>19:21</span>
+          <span class="sicons">
+            <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1" fill="#fff"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="#fff"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="#fff"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="#fff" opacity=".45"/></svg>
+            <span class="battery"></span>
+          </span>
+        </div>
+
+        <div class="rtop">
+          <div class="glass-btn glass rbtn">
+            <svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg>
+          </div>
+          <div class="rtitle glass">
+            <b>Lost in the Cloud</b>
+            <span>Chapter 20</span>
+          </div>
+          <div class="glass-btn glass rbtn saved">
+            <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>
+          </div>
+        </div>
+
+        <div class="autoscroll glass">
+          <span>Auto-scroll</span>
+          <div class="switch"></div>
+        </div>
+
+        <div class="dots glass">
+          <i></i><i></i><i class="on"></i><i></i><i></i><i></i>
+        </div>
+
+        <div class="rcontrols glass">
+          <div class="scrub"><div class="fill"></div><div class="knob"></div></div>
+          <div class="rrow">
+            <div class="rnav glass">
+              <svg viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/><path d="M9 6l-6 6 6 6" opacity=".45"/></svg>
+              <span>Prev</span>
+            </div>
+            <div class="pageind">12 <small>/ 96</small></div>
+            <div class="rnav glass cyan-glass">
+              <span>Next</span>
+              <svg viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/><path d="M15 6l6 6-6 6" opacity=".45"/></svg>
+            </div>
+          </div>
+        </div>
+      </div></div>
+      <div class="cap"><b>Reader</b> — top bar, auto-scroll, scrubber, navigasi chapter</div>
+    </div>
+  </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comix Plus Liquid Glass, berdasarkan tampilan sekarang</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 6px 0 20px; }
+  .stage-card {
+    background:
+      radial-gradient(900px 500px at 15% 10%, rgba(0, 200, 240, .14), transparent 60%),
+      radial-gradient(900px 600px at 85% 90%, rgba(140, 90, 255, .12), transparent 60%),
+      #0b0e14;
+    border-radius: var(--radius, 20px);
+    padding: 26px 18px 30px;
+    color: #eef3f8;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .cap { margin-top: 14px; font-size: 13px; color: #9fb0c3; text-align: center; max-width: 560px; line-height: 1.5; }
+  .cap b { color: #e8f2fb; }
+
+  /* phone */
+  .phone {
+    width: 392px; height: 1120px; border-radius: 54px; padding: 10px;
+    background: linear-gradient(160deg, #2a2f38, #0c0e12 55%, #1c2027);
+    box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.25);
+  }
+  .screen { position: relative; width: 100%; height: 100%; border-radius: 45px; overflow: hidden; background: #14171d; }
+  .statusbar {
+    height: 44px; padding: 13px 26px 0; display: flex; justify-content: space-between; align-items: center;
+    font-size: 12.5px; font-weight: 700; color: #f2f6fb; position: relative; z-index: 30;
+  }
+  .sicons { display: flex; gap: 6px; align-items: center; }
+  .battery { width: 24px; height: 12px; border: 1.5px solid rgba(255,255,255,.75); border-radius: 4px; position: relative; }
+  .battery::after { content: ""; position: absolute; inset: 2px; width: 72%; background: #fff; border-radius: 1.5px; }
+  .battery::before { content: ""; position: absolute; right: -5px; top: 3px; width: 2.5px; height: 5px; background: rgba(255,255,255,.75); border-radius: 2px; }
+
+  /* liquid glass */
+  .glass {
+    position: relative;
+    background: linear-gradient(135deg, rgba(255,255,255,.26), rgba(255,255,255,.10) 42%, rgba(255,255,255,.05) 70%, rgba(255,255,255,.12));
+    -webkit-backdrop-filter: blur(18px) saturate(185%) brightness(1.06);
+    backdrop-filter: blur(18px) saturate(185%) brightness(1.06);
+    border: 1px solid rgba(255,255,255,.38);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.65), inset 0 -1px 1px rgba(255,255,255,.10), inset 1px 0 1px rgba(255,255,255,.18), 0 10px 34px rgba(0,0,0,.38);
+  }
+  .glass::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(120% 70% at 18% 0%, rgba(255,255,255,.5), transparent 55%); opacity: .55;
+  }
+  .glass-dark {
+    background: linear-gradient(135deg, rgba(255,255,255,.22), rgba(255,255,255,.08)), rgba(8,10,14,.38);
+    -webkit-backdrop-filter: blur(12px) saturate(160%);
+    backdrop-filter: blur(12px) saturate(160%);
+    border: 1px solid rgba(255,255,255,.42);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.55), 0 6px 18px rgba(0,0,0,.4);
+  }
+
+  /* site header -> floating glass bar */
+  .sitebar { margin: 10px 12px 0; height: 58px; border-radius: 20px; display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 14px; position: relative; z-index: 20; }
+  .logo { display: flex; align-items: center; gap: 8px; font-weight: 900; letter-spacing: 1.5px; font-size: 18px; position: relative; z-index: 1; }
+  .logo .mark {
+    width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: #22d3ee;
+    font-size: 17px; font-weight: 900; font-style: italic;
+    border: 2px solid rgba(255,255,255,.9); border-right-color: transparent; border-bottom-color: transparent; transform: rotate(-4deg);
+  }
+  .logo .dot { color: #22d3ee; }
+  .icons { display: flex; align-items: center; gap: 12px; color: #e2ecf6; position: relative; z-index: 1; }
+  .icons svg { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .bell { position: relative; display: grid; place-items: center; }
+  .bell::after { content: ""; position: absolute; top: 0; right: 0; width: 7px; height: 7px; border-radius: 50%; background: #22d3ee; box-shadow: 0 0 8px rgba(34,211,238,.95); }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff;
+    background: radial-gradient(circle at 35% 30%, #f87171, #b91c1c); box-shadow: inset 0 1px 1px rgba(255,255,255,.5), 0 4px 10px rgba(0,0,0,.35); }
+
+  /* announcements -> glass card */
+  .announce {
+    margin: 14px 14px 0; border-radius: 20px; padding: 15px 18px 15px 20px; position: relative;
+    background: linear-gradient(150deg, rgba(255,255,255,.16), rgba(255,255,255,.05) 45%, rgba(34,211,238,.06)), rgba(31,36,44,.78);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(255,255,255,.22);
+    box-shadow: inset 3px 0 0 #22d3ee, inset 0 1px 0 rgba(255,255,255,.35), 0 14px 34px rgba(0,0,0,.35);
+  }
+  .announce::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(120% 60% at 12% 0%, rgba(255,255,255,.35), transparent 55%); opacity: .6; }
+  .announce h4 { font-size: 10.5px; letter-spacing: 2.2px; color: #8b98a9; font-weight: 800; margin-bottom: 10px; position: relative; z-index: 1; }
+  .announce ul { list-style: none; position: relative; z-index: 1; }
+  .announce li { position: relative; padding-left: 16px; font-size: 12.5px; line-height: 1.45; color: #c3cedb; margin-bottom: 7px; }
+  .announce li:last-child { margin-bottom: 0; }
+  .announce li::before { content: ""; position: absolute; left: 0; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: #22d3ee; box-shadow: 0 0 8px rgba(34,211,238,.8); }
+  .announce a { color: #38e1f8; text-decoration: none; font-weight: 600; }
+
+  /* share row -> glass tiles */
+  .sharelabel { margin: 16px 20px 0; font-size: 10.5px; letter-spacing: 1.6px; color: #7d8b9d; font-weight: 700; }
+  .share { display: flex; gap: 8px; margin: 9px 14px 0; }
+  .sharebtn { flex: 1; height: 48px; border-radius: 16px; display: grid; place-items: center; color: #d7e1ee; }
+  .sharebtn svg { width: 19px; height: 19px; position: relative; z-index: 1; }
+  .sharebtn .s { fill: currentColor; }
+  .sharebtn .o { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* sections + cards */
+  .sect { display: flex; align-items: center; justify-content: space-between; margin: 20px 16px 0; }
+  .sect h3 { font-size: 13px; font-weight: 800; white-space: nowrap; }
+  .controls { display: flex; gap: 6px; }
+  .ctrl { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: #e2ecf6; font-size: 14px; position: relative; flex: none; }
+  .ctrl span { position: relative; z-index: 1; line-height: 1; }
+  .ctrl.dim { opacity: .5; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 14px 0; }
+  .cover { height: 178px; border-radius: 18px; position: relative; overflow: hidden;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 12px 28px rgba(0,0,0,.45); }
+  .cover::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(160deg, rgba(255,255,255,.16), transparent 45%); }
+  .morebtn { position: absolute; top: 9px; right: 9px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; z-index: 3;
+    background: linear-gradient(135deg, rgba(103,232,249,.8), rgba(34,211,238,.5));
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,.6); box-shadow: inset 0 1px 1px rgba(255,255,255,.8), 0 4px 12px rgba(0,0,0,.35); }
+  .closebtn { position: absolute; top: 9px; right: 9px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; z-index: 3; color: #fff;
+    background: linear-gradient(135deg, rgba(255,255,255,.22), rgba(255,255,255,.08)), rgba(8,10,14,.5);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,.4); box-shadow: inset 0 1px 1px rgba(255,255,255,.55), 0 4px 12px rgba(0,0,0,.4); }
+  .closebtn svg { width: 13px; height: 13px; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+  .chapchip { position: absolute; left: 9px; bottom: 9px; height: 26px; padding: 0 10px; border-radius: 999px; display: flex; align-items: center; gap: 5px;
+    font-size: 11px; font-weight: 800; color: #fff; z-index: 3; }
+  .chapchip svg { width: 11px; height: 11px; stroke: #67e8f9; fill: none; stroke-width: 2.2; stroke-linejoin: round; position: relative; z-index: 1; }
+  .chapchip span { position: relative; z-index: 1; }
+  .ringwrap { position: absolute; right: 9px; bottom: 9px; width: 46px; height: 46px; border-radius: 50%; z-index: 3;
+    background: rgba(8,10,14,.30); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+    border: 1px solid rgba(255,255,255,.32); box-shadow: inset 0 1px 1px rgba(255,255,255,.4), 0 4px 12px rgba(0,0,0,.35); }
+  .ringwrap svg { width: 46px; height: 46px; transform: rotate(-90deg); }
+  .ringnum { position: absolute; inset: 0; display: grid; place-items: center; font-size: 9px; font-weight: 900; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.7); }
+  .meta { display: flex; justify-content: space-between; align-items: center; margin-top: 7px; font-size: 11px; color: #8fa0b3; }
+  .meta .eye { display: flex; align-items: center; gap: 4px; }
+  .meta svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linejoin: round; }
+  .ctitle { text-align: center; font-size: 13px; font-weight: 700; line-height: 1.35; margin-top: 5px; color: #eef3f8;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* placeholder covers, palette matched to screenshot */
+  .cv-purple { background: radial-gradient(220px 170px at 72% 0%, #c084fc, transparent 60%), linear-gradient(160deg, #86198f, #4c1d95 60%, #2e1065); }
+  .cv-warm { background:
+      radial-gradient(26px 26px at 18% 22%, rgba(255,224,160,.95), transparent 70%),
+      radial-gradient(18px 18px at 62% 12%, rgba(255,224,160,.9), transparent 70%),
+      radial-gradient(240px 180px at 85% 25%, #f59e0b, transparent 65%),
+      linear-gradient(155deg, #92400e, #451a03); }
+  .cv-lav { background: radial-gradient(240px 190px at 28% 8%, #ddd6fe, transparent 60%), linear-gradient(160deg, #a78bfa, #6d28d9 65%, #3b0764); }
+  .hair { position: absolute; top: 2px; left: 22px; width: 122px; height: 136px; border-radius: 50% 50% 46% 46% / 62% 62% 38% 38%; }
+  .hair.brown { background: linear-gradient(180deg, #a2678a, #6d3f57); }
+  .hair.silver { background: linear-gradient(180deg, #f1f0ec, #b9b4a8); }
+  .hair.darktall { top: 0; left: 92px; width: 54px; height: 86px; background: linear-gradient(180deg, #3f2d20, #17100b); }
+  .face { position: absolute; top: 56px; left: 54px; width: 56px; height: 68px; border-radius: 48% 48% 46% 46% / 58% 58% 42% 42%;
+    background: linear-gradient(180deg, #ffe3d3, #ffc9a8); }
+  .face.man { top: 58px; left: 104px; width: 44px; height: 54px; background: linear-gradient(180deg, #ffd7bd, #f2b28c); }
+  .face.tilt { transform: rotate(-13deg); background: linear-gradient(180deg, #f3e8ff, #d8b4fe); }
+  .hair, .face { filter: blur(3px); }
+  .scarf { filter: blur(1px); }
+  .scarf { position: absolute; left: 20px; bottom: 30px; width: 104px; height: 34px; border-radius: 40% 60% 55% 45%;
+    background: linear-gradient(90deg, #dc2626, #991b1b); transform: rotate(-6deg); box-shadow: 0 6px 16px rgba(0,0,0,.35); }
+  .kbig { position: absolute; left: 10px; bottom: 40px; font-weight: 900; font-size: 27px; line-height: 1.08; transform: rotate(-3deg);
+    color: #f5d0fe; text-shadow: 2px 2px 0 #701a75, -1px -1px 0 rgba(255,255,255,.35), 0 4px 14px rgba(0,0,0,.5); z-index: 2; }
+  .kvert { position: absolute; right: 8px; top: 104px; writing-mode: vertical-rl; font-weight: 900; font-size: 16px; letter-spacing: 2px;
+    color: #fff7e0; text-shadow: 0 2px 10px rgba(0,0,0,.55); z-index: 2; }
+  .kvert2 { position: absolute; right: 8px; top: 40px; writing-mode: vertical-rl; font-weight: 900; font-size: 19px; letter-spacing: 2px;
+    color: #f5f3ff; text-shadow: 2px 0 0 rgba(255,255,255,.35), 0 3px 12px rgba(0,0,0,.5); z-index: 2; }
+
+  /* floating glass dock (added element) */
+  .tabbar { position: absolute; z-index: 25; left: 14px; right: 14px; bottom: 14px; height: 66px; border-radius: 999px;
+    display: flex; align-items: center; justify-content: space-around; padding: 0 10px; }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; color: rgba(238,245,252,.72);
+    font-size: 10.5px; font-weight: 700; padding: 8px 15px; border-radius: 999px; position: relative; z-index: 1; }
+  .tab svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; position: relative; z-index: 1; }
+  .tab.on { color: #e0faff;
+    background: linear-gradient(135deg, rgba(255,255,255,.34), rgba(255,255,255,.12));
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.7), 0 4px 16px rgba(0,0,0,.25), inset 0 0 0 1px rgba(255,255,255,.25);
+    text-shadow: 0 0 12px rgba(34,211,238,.8); }
+  .tab.on svg { color: #7dd3fc; filter: drop-shadow(0 0 6px rgba(34,211,238,.9)); }
+</style>
+</head>
+<body>
+<div class="stage-card">
+  <div class="phone"><div class="screen">
+    <div class="statusbar">
+      <span>19:23</span>
+      <span class="sicons">
+        <svg width="16" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1" fill="#fff"/><rect x="4.5" y="5" width="3" height="6" rx="1" fill="#fff"/><rect x="9" y="2.5" width="3" height="8.5" rx="1" fill="#fff"/><rect x="13.5" y="0" width="3" height="11" rx="1" fill="#fff" opacity=".45"/></svg>
+        <span class="battery"></span>
+      </span>
+    </div>
+
+    <div class="sitebar glass">
+      <div class="logo"><span class="mark">X</span>COMIX<span class="dot">.</span></div>
+      <div class="icons">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.2.61.87 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.6 0-1.27.4-1.51 1z"/></svg>
+        <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <span class="bell"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg></span>
+        <span class="avatar">S</span>
+      </div>
+    </div>
+
+    <div class="announce">
+      <h4>ANNOUNCEMENTS</h4>
+      <ul>
+        <li>Google sign-in has been fixed. If it failed for you earlier, please try again.</li>
+        <li>About <a href="#">"Webtoon targeting comix"</a> / <a href="#">"comix getting taken down"</a></li>
+        <li>Bookmark <a href="#">comix.name</a>: it always lists our current domains.</li>
+        <li>Connect <a href="#">MangaBaka</a> or <a href="#">AniList</a> to auto-sync your read progress.</li>
+        <li>Enjoying Comix? Don't gatekeep, share it with friends and on socials to help the site grow!</li>
+      </ul>
+    </div>
+
+    <div class="sharelabel">SHARE · 9.9K</div>
+    <div class="share">
+      <div class="sharebtn glass"><svg viewBox="0 0 24 24"><path class="s" d="M13.5 22v-8h2.7l.5-3.5h-3.2V8.2c0-1 .4-1.6 1.7-1.6h1.7V3.4c-.3 0-1.3-.2-2.5-.2-2.5 0-4.1 1.5-4.1 4.3v2.6H7.6V14h2.7v8z"/></svg></div>
+      <div class="sharebtn glass"><svg viewBox="0 0 24 24"><path class="o" d="M4.5 3.5 19.5 20.5M19.5 3.5 4.5 20.5"/></svg></div>
+      <div class="sharebtn glass"><svg viewBox="0 0 24 24"><path class="o" d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/><path class="s" d="M12.8 6.2 11 10.8l-3.2.4 2.6 2-.8 3.1 2.4-1.7 2.4 1.7-.8-3.1 2.6-2-3.2-.4z" transform="scale(.85) translate(2 1.5)"/></svg></div>
+      <div class="sharebtn glass"><svg viewBox="0 0 24 24"><circle class="o" cx="12" cy="13" r="6.5"/><circle class="s" cx="9.5" cy="12.5" r="1.1"/><circle class="s" cx="14.5" cy="12.5" r="1.1"/><path class="o" d="M8.8 16.2a4.5 4.5 0 0 0 6.4 0"/><path class="o" d="M12 6.5V4M9 4.8 12 6.5 15 4.8"/></svg></div>
+      <div class="sharebtn glass"><svg viewBox="0 0 24 24"><path class="o" d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/><path class="s" d="M8.2 15.6c-.2-.1-.6-.7-.7-1.1-.1-.6.4-1.1.8-1.4.4-.2.8-.3 1-.2.1 0 .2.2.3.5l.3.8c0 .1 0 .2-.1.3l-.4.5c-.1.1-.1.2 0 .3.4.6 1 1.1 1.7 1.4.1.1.2 0 .3-.1l.5-.6c.1-.1.2-.1.3 0l1.1.5c.2.1.3.1.3.3 0 .5-.4 1-1 1.1-.6.2-1.5 0-2.6-.6-1-.6-2.3-1.7-2.8-2.7z"/></svg></div>
+      <div class="sharebtn glass"><svg viewBox="0 0 24 24"><path class="o" d="M21.5 3.5 11 13.5M21.5 3.5 14.8 20.5l-3.8-7-7.5-3.4z"/></svg></div>
+      <div class="sharebtn glass"><svg viewBox="0 0 24 24"><rect class="o" x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path class="o" d="M15.5 8.5v-3a2.5 2.5 0 0 0-2.5-2.5H7A2.5 2.5 0 0 0 4.5 5.5v6A2.5 2.5 0 0 0 7 14h1.5"/></svg></div>
+    </div>
+
+    <div class="sect">
+      <h3>New Chapters from Followed Comics</h3>
+      <div class="controls">
+        <div class="ctrl glass dim"><span>&lsaquo;</span></div>
+        <div class="ctrl glass"><span>&rsaquo;</span></div>
+        <div class="ctrl glass"><span>&#8942;</span></div>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <div class="cover cv-purple">
+          <div class="hair brown"></div><div class="face"></div>
+          <div class="kbig">너만 보여<br>말이야</div>
+          <div class="morebtn"><svg width="16" height="16" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.9" fill="#fff"/><circle cx="12" cy="12" r="1.9" fill="#fff"/><circle cx="19" cy="12" r="1.9" fill="#fff"/></svg></div>
+          <div class="chapchip glass-dark"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg><span>Ch.41</span></div>
+        </div>
+        <div class="meta"><span>Ch. 41</span><span>2h ago</span></div>
+        <div class="ctitle">You're the Only One I See</div>
+      </div>
+      <div>
+        <div class="cover cv-warm">
+          <div class="hair silver"></div><div class="face"></div>
+          <div class="hair darktall"></div><div class="face man"></div>
+          <div class="scarf"></div>
+          <div class="kvert">비밀연애 중인데</div>
+          <div class="morebtn"><svg width="16" height="16" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.9" fill="#fff"/><circle cx="12" cy="12" r="1.9" fill="#fff"/><circle cx="19" cy="12" r="1.9" fill="#fff"/></svg></div>
+          <div class="chapchip glass-dark"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg><span>Ch.52</span></div>
+        </div>
+        <div class="meta"><span>Ch. 52</span><span>22h ago</span></div>
+        <div class="ctitle">Unbeknownst to Me, I Am Secretly Dating the..</div>
+      </div>
+    </div>
+
+    <div class="sect">
+      <h3>Reading History</h3>
+      <div class="controls">
+        <div class="ctrl glass dim"><span>&lsaquo;</span></div>
+        <div class="ctrl glass"><span>&rsaquo;</span></div>
+        <div class="ctrl glass"><span>&#8942;</span></div>
+      </div>
+    </div>
+    <div class="row">
+      <div>
+        <div class="cover cv-purple">
+          <div class="hair brown"></div><div class="face"></div>
+          <div class="kbig">너만 보여<br>말이야</div>
+          <div class="closebtn"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></div>
+          <div class="ringwrap">
+            <svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="4"/><circle cx="23" cy="23" r="19" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round" stroke-dasharray="119.4 119.4"/></svg>
+            <div class="ringnum">100%</div>
+          </div>
+        </div>
+        <div class="meta"><span class="eye"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>41 / 41</span><span>1h ago</span></div>
+        <div class="ctitle">You're the Only One I See</div>
+      </div>
+      <div>
+        <div class="cover cv-lav">
+          <div class="hair silver"></div><div class="face tilt"></div>
+          <div class="kvert2">사랑의 온도</div>
+          <div class="closebtn"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></div>
+          <div class="ringwrap">
+            <svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="4"/><circle cx="23" cy="23" r="19" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round" stroke-dasharray="102.7 119.4"/></svg>
+            <div class="ringnum">86%</div>
+          </div>
+        </div>
+        <div class="meta"><span class="eye"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>36 / 36</span><span>12h ago</span></div>
+        <div class="ctitle">You Get Dumb When</div>
+      </div>
+    </div>
+
+    <div class="tabbar glass">
+      <div class="tab on">
+        <svg viewBox="0 0 24 24"><path d="m3 10.5 9-7.5 9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-6h6v6"/></svg>
+        <span>Beranda</span>
+      </div>
+      <div class="tab">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
+        <span>Jelajah</span>
+      </div>
+      <div class="tab">
+        <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>
+        <span>Koleksi</span>
+      </div>
+      <div class="tab">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>
+        <span>Profil</span>
+      </div>
+    </div>
+  </div></div>
+  <div class="cap"><b>Beranda, berdasarkan tampilan sekarang.</b> Header atas, kartu pengumuman, tombol share, kontrol carousel, chip chapter dan ring progress dikasih material liquid glass. Dock bawah melayang adalah satu-satunya elemen baru, bukan dari situs sekarang.</div>
+</div>
+</body>
+</html>

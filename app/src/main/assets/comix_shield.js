@@ -1,0 +1,561 @@
+/*
+ * Comix wrapper shield.
+ * Injected at document start (before the page's own scripts) and again on
+ * page finished as a fallback for older WebView builds.
+ *
+ * Layers:
+ *   1. CSS hides sponsor banners, PWA install banner and common ad slots.
+ *   2. MutationObserver removes injected full-screen click-hijack overlays
+ *      and third-party ad scripts/iframes that show up after load.
+ *   3. window.open is neutered so popunders never open an ad page.
+ *   4. Liquid glass UI layer (phase 1): restyles existing home elements
+ *      in place. Fail-safe and separate from the ad blocker above.
+ * Network-level blocking of ad hosts lives in MainActivity.java.
+ */
+(function () {
+  'use strict';
+  if (window.__comixShieldInstalled) return;
+  window.__comixShieldInstalled = true;
+
+  var CSS = [
+    /* sponsored / promo banners rendered by the site itself */
+    '.home-banner',
+    '.rpage-chap-ending__banner',
+    '.pwa-banner-group',
+    'a[rel~="sponsored"]',
+    'a[href*="gotaku.to"]',
+    'a[href*="asiafilm.org"]',
+    /* standard ad slots */
+    'ins.adsbygoogle',
+    '.adsbygoogle',
+    '[id^="google_ads_iframe"]',
+    '[id^="ad-"]',
+    '[id^="ad_"]',
+    '[class^="ad-"]',
+    '[class*=" ad-"]',
+    '[data-ad]',
+    '[data-ad-slot]',
+    'iframe[src*="doubleclick"]',
+    'iframe[src*="googlesyndication"]',
+    'iframe[src*="adsterra"]',
+    'iframe[src*="propellerads"]',
+    'iframe[src*="monetag"]',
+    'iframe[src*="exoclick"]',
+    'iframe[src*="popads"]',
+    'iframe[src*="popcash"]',
+    /* full-screen click-hijack overlays injected outside the app */
+    'body > a[target="_blank"][style*="position: fixed"]',
+    'body > a[target="_blank"][style*="position:fixed"]',
+    'a[target="_blank"][style*="z-index: 9999999"]',
+    'a[target="_blank"][style*="z-index:9999999"]'
+  ].join(',') + '{display:none !important;visibility:hidden !important;pointer-events:none !important;}';
+
+  function injectCss() {
+    if (document.getElementById('__comix_shield_css')) return;
+    var parent = document.head || document.documentElement;
+    if (!parent) {
+      setTimeout(injectCss, 0);
+      return;
+    }
+    var style = document.createElement('style');
+    style.id = '__comix_shield_css';
+    style.textContent = CSS;
+    parent.appendChild(style);
+  }
+  injectCss();
+
+  var AD_HOST_RE = /(^|\.)(doubleclick\.net|googleadservices\.com|googlesyndication\.com|adsterra\.(com|org)|highperformanceformat\.com|profitableroi\.com|propellerads\.com|propellerclick\.com|onclickads\.net|popads\.net|popcash\.net|popmyads\.com|exoclick\.com|juicyads\.com|hilltopads\.net|adcash\.com|clickadu\.com|clickaine\.com|admaven\.com|ad-maven\.com|monetag\.com|mgid\.com|outbrain\.com|taboola\.com|revcontent\.com|adnxs\.com|criteo\.com|pubmatic\.com|rubiconproject\.com|openx\.net|amazon-adsystem\.com|adform\.net|smartadserver\.com|adriver\.ru|trafficstars\.com|trafficjunky\.com|ero-advertising\.com|adspyglass\.com|adskeeper\.com|bidgear\.com|asiafilm\.org|gotaku\.to)$/i;
+
+  var SHARE_HOST_RE = /(^|\.)(comix\.ws|twitter\.com|x\.com|facebook\.com|api\.whatsapp\.com|wa\.me|t\.me|telegram\.me|reddit\.com|pinterest\.com|tumblr\.com)$/i;
+
+  function hostOf(url) {
+    try {
+      return new URL(String(url), location.href).hostname.toLowerCase();
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function isAdUrl(url) {
+    var h = hostOf(url);
+    return !!h && AD_HOST_RE.test(h);
+  }
+
+  function insideReact(el) {
+    return !!(el && el.closest && el.closest('#app-root, #toast-root'));
+  }
+
+  function isFullscreenOverlay(el) {
+    if (!el || el.nodeType !== 1) return false;
+    var tag = el.tagName;
+    if (tag !== 'A' && tag !== 'IFRAME' && tag !== 'DIV') return false;
+    var s;
+    try {
+      s = window.getComputedStyle(el);
+    } catch (e) {
+      return false;
+    }
+    if (!s || s.position !== 'fixed') return false;
+    var z = parseInt(s.zIndex, 10) || 0;
+    if (z < 1000) return false;
+    var rect = el.getBoundingClientRect();
+    return rect.width >= window.innerWidth * 0.8 && rect.height >= window.innerHeight * 0.5;
+  }
+
+  function shouldRemove(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.id === '__comix_shield_css' || el.id === '__comix_glass_css') return false;
+    var tag = el.tagName;
+
+    // Third-party ad scripts / frames loading from a known ad host.
+    if (tag === 'IFRAME' || tag === 'SCRIPT') {
+      var src = el.getAttribute('src') || '';
+      if (src && isAdUrl(src)) return true;
+    }
+
+    // Full-screen invisible click-hijack anchors (like the asiafilm overlay).
+    if ((tag === 'A' || tag === 'IFRAME') && isFullscreenOverlay(el)) return true;
+    if (tag === 'DIV' && isFullscreenOverlay(el) && !insideReact(el)) return true;
+
+    // Ad links injected outside the React app.
+    if (tag === 'A') {
+      var href = el.getAttribute('href') || '';
+      if (href && isAdUrl(href) && !insideReact(el)) return true;
+    }
+    return false;
+  }
+
+  function removeSafe(el) {
+    try {
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    } catch (e) {}
+  }
+
+  function scan(node) {
+    if (!node || node.nodeType !== 1) return;
+    if (shouldRemove(node)) {
+      removeSafe(node);
+      return;
+    }
+    if (node.querySelectorAll) {
+      var list = node.querySelectorAll('a[target="_blank"], iframe, script[src]');
+      for (var i = 0; i < list.length; i++) {
+        if (shouldRemove(list[i])) removeSafe(list[i]);
+      }
+    }
+  }
+
+  function startObserver() {
+    var root = document.documentElement;
+    if (!root) {
+      setTimeout(startObserver, 0);
+      return;
+    }
+    var mo = new MutationObserver(function (mutations) {
+      for (var i = 0; i < mutations.length; i++) {
+        var m = mutations[i];
+        if (m.type === 'childList') {
+          for (var j = 0; j < m.addedNodes.length; j++) {
+            var n = m.addedNodes[j];
+            if (n.nodeType === 1) scan(n);
+          }
+        } else if (m.type === 'attributes' && m.target && m.target.nodeType === 1) {
+          var t = m.target.tagName;
+          if (t === 'A' || t === 'IFRAME' || t === 'SCRIPT') scan(m.target);
+        }
+      }
+    });
+    mo.observe(root, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['href', 'src', 'style']
+    });
+    scan(root);
+  }
+  startObserver();
+
+  // Kill popunders: only same-site windows and known share links survive.
+  var origOpen = window.open;
+  window.open = function (url, target, features) {
+    try {
+      if (url == null || url === '') return null;
+      var h = hostOf(url);
+      if (!h) return null;
+      if (h === 'comix.ws' || h.endsWith('.comix.ws')) {
+        return origOpen.call(window, url, target, features);
+      }
+      if (SHARE_HOST_RE.test(h)) {
+        // Let the native layer route share links to the external browser.
+        location.href = new URL(String(url), location.href).href;
+      }
+    } catch (e) {}
+    return null;
+  };
+
+  /*
+   * Liquid glass UI layer (phases 1 to 3).
+   * Phase 1 restyles existing home elements in place: floating glass
+   * header, announcement card, share tiles, carousel controls, cover
+   * action buttons, chapter chips and progress rings. No layout,
+   * content or navigation changes, and no bottom dock.
+   * Phase 2 restyles the reader chrome in place (floating controls,
+   * bottom bar, progress segments, chapter nav) and injects an
+   * auto-scroll toggle plus a page scrubber into them. Prev/next
+   * chapter and tap show/hide stay with the site's own controls.
+   * Everything here is fail-safe: a broken selector or DOM change must
+   * never take the ad blocker above down with it.
+   */
+  function initGlassUI() {
+    var GLASS_CSS = [
+      'body.__cg-ui .topnav,body.__cg-title .topnav{position:sticky !important;top:8px !important;left:12px !important;right:12px !important;width:auto !important;z-index:900 !important;margin:10px 12px 0 !important;border-radius:18px !important;background:linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.08) 45%, rgba(255,255,255,.04) 70%, rgba(255,255,255,.10)) !important;-webkit-backdrop-filter:blur(18px) saturate(180%) brightness(1.06) !important;backdrop-filter:blur(18px) saturate(180%) brightness(1.06) !important;border:1px solid rgba(255,255,255,.38) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.55), inset 0 -1px 1px rgba(255,255,255,.08), 0 10px 34px rgba(0,0,0,.38) !important;}',
+      'body.__cg-ui .topnav__inner{background:transparent !important;border:none !important;box-shadow:none !important;}',
+      'body.__cg-ui .topnav::before,body.__cg-ui .topnav::after,body.__cg-ui .topnav__inner::before,body.__cg-ui .topnav__inner::after{content:none !important;display:none !important;background:none !important;border:none !important;box-shadow:none !important;}',
+      'body.__cg-ui .announce{border-radius:18px !important;background:linear-gradient(150deg, rgba(255,255,255,.15), rgba(255,255,255,.05) 45%, rgba(34,211,238,.06)), rgba(31,36,44,.78) !important;-webkit-backdrop-filter:blur(14px) saturate(160%) !important;backdrop-filter:blur(14px) saturate(160%) !important;border:1px solid rgba(255,255,255,.22) !important;box-shadow:inset 3px 0 0 #22d3ee, inset 0 1px 0 rgba(255,255,255,.35), 0 14px 34px rgba(0,0,0,.35) !important;}',
+      'body.__cg-ui .social-share__btn{border-radius:14px !important;background:linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.07) 50%, rgba(255,255,255,.12)) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.28) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.5), 0 6px 18px rgba(0,0,0,.35) !important;}',
+      'body.__cg-ui .section__controls .nav-btn{border-radius:10px !important;background:linear-gradient(135deg, rgba(255,255,255,.18), rgba(255,255,255,.07)) !important;-webkit-backdrop-filter:blur(10px) saturate(160%) !important;backdrop-filter:blur(10px) saturate(160%) !important;border:1px solid rgba(255,255,255,.28) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.5), 0 4px 14px rgba(0,0,0,.3) !important;}',
+      'body.__cg-ui .card__action{border-radius:999px !important;background:linear-gradient(135deg, rgba(255,255,255,.24), rgba(255,255,255,.08)), rgba(8,10,14,.42) !important;-webkit-backdrop-filter:blur(10px) saturate(160%) !important;backdrop-filter:blur(10px) saturate(160%) !important;border:1px solid rgba(255,255,255,.45) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.6), 0 5px 16px rgba(0,0,0,.4) !important;color:#fff !important;}',
+      'body.__cg-ui .card__action--menu{background:linear-gradient(135deg, rgba(103,232,249,.75), rgba(34,211,238,.45)) !important;border-color:rgba(255,255,255,.6) !important;}',
+      'body.__cg-ui .__cg-chip{border-radius:999px !important;background:linear-gradient(135deg, rgba(255,255,255,.22), rgba(255,255,255,.08)), rgba(8,10,14,.42) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.45) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.55), 0 5px 16px rgba(0,0,0,.4) !important;}',
+      'body.__cg-ui .__cg-ringwrap{border-radius:999px !important;background:rgba(8,10,14,.30) !important;-webkit-backdrop-filter:blur(7px) !important;backdrop-filter:blur(7px) !important;border:1px solid rgba(255,255,255,.32) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.4), 0 4px 12px rgba(0,0,0,.35) !important;}',
+      'body.__cg-ui .__cg-ringtext{border-radius:999px !important;background:rgba(8,10,14,.38) !important;-webkit-backdrop-filter:blur(7px) !important;backdrop-filter:blur(7px) !important;border:1px solid rgba(255,255,255,.4) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.5), 0 4px 12px rgba(0,0,0,.35) !important;}',
+      'body.__cg-reader .rpage-floatctl__btn{border-radius:999px !important;background:linear-gradient(135deg, rgba(255,255,255,.24), rgba(255,255,255,.08)), rgba(10,12,16,.38) !important;-webkit-backdrop-filter:blur(14px) saturate(170%) !important;backdrop-filter:blur(14px) saturate(170%) !important;border:1px solid rgba(255,255,255,.42) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.55), 0 6px 20px rgba(0,0,0,.4) !important;color:#fff !important;}',
+      'body.__cg-reader .rpage-floatctl__chap{border-radius:999px !important;background:linear-gradient(135deg, rgba(255,255,255,.24), rgba(255,255,255,.08)), rgba(10,12,16,.38) !important;-webkit-backdrop-filter:blur(14px) saturate(170%) !important;backdrop-filter:blur(14px) saturate(170%) !important;border:1px solid rgba(255,255,255,.42) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.55), 0 6px 20px rgba(0,0,0,.4) !important;color:#fff !important;}',
+      'body.__cg-reader .rpage-floatctl__btn.__cg-on{background:linear-gradient(135deg, rgba(103,232,249,.75), rgba(34,211,238,.45)) !important;border-color:rgba(255,255,255,.65) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.75), 0 6px 20px rgba(34,211,238,.45) !important;}',
+      'body.__cg-reader .rpage-bottombar{background:linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05)), rgba(10,12,16,.42) !important;-webkit-backdrop-filter:blur(16px) saturate(170%) !important;backdrop-filter:blur(16px) saturate(170%) !important;border-top:1px solid rgba(255,255,255,.30) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 -8px 28px rgba(0,0,0,.35) !important;}',
+      'body.__cg-reader .rpage-bottombar .rpage-iconbtn,body.__cg-reader .rpage-zoom__btn{border-radius:999px !important;background:linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.07)) !important;-webkit-backdrop-filter:blur(10px) saturate(160%) !important;backdrop-filter:blur(10px) saturate(160%) !important;border:1px solid rgba(255,255,255,.32) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.5), 0 4px 14px rgba(0,0,0,.3) !important;color:#fff !important;}',
+      'body.__cg-reader .rpage-progress__seg.is-active{background:#22d3ee !important;box-shadow:0 0 10px rgba(34,211,238,.95) !important;}',
+      'body.__cg-reader .rpage-chap-ending__nav-btn{border-radius:999px !important;background:linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.07)), rgba(10,12,16,.38) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.38) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.55), 0 6px 20px rgba(0,0,0,.35) !important;color:#fff !important;}',
+      'body.__cg-reader .social-share__btn{border-radius:14px !important;background:linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.07) 50%, rgba(255,255,255,.12)) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.28) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.5), 0 6px 18px rgba(0,0,0,.35) !important;}',
+      'body.__cg-reader .__cg-scrubwrap{flex:1 1 auto;min-width:96px;display:flex;align-items:center;gap:10px;padding:0 6px;margin:0 4px;box-sizing:border-box;}',
+      'body.__cg-reader .__cg-scrub{flex:1 1 auto;height:24px;display:flex;align-items:center;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent;}',
+      'body.__cg-reader .__cg-scrub-track{position:relative;flex:1 1 auto;height:5px;border-radius:999px;background:rgba(255,255,255,.28);box-shadow:inset 0 1px 2px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.25);}',
+      'body.__cg-reader .__cg-scrub-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:999px;background:linear-gradient(90deg, #22d3ee, #a5f3fc);box-shadow:0 0 10px rgba(34,211,238,.8);}',
+      'body.__cg-reader .__cg-scrub-knob{position:absolute;top:50%;left:0;width:16px;height:16px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 30%, #ffffff, #dbeafe 65%, #93c5fd);border:1px solid rgba(255,255,255,.85);box-shadow:0 2px 10px rgba(0,0,0,.45), 0 0 10px rgba(103,232,249,.7);}',
+      'body.__cg-reader .__cg-pageind{font-size:12px;font-weight:800;color:#eaf6ff;white-space:nowrap;text-shadow:0 1px 6px rgba(0,0,0,.5);}',
+      'body.__cg-title .topnav__inner{background:transparent !important;border:none !important;box-shadow:none !important;}',
+      'body.__cg-title .topnav::before,body.__cg-title .topnav::after,body.__cg-title .topnav__inner::before,body.__cg-title .topnav__inner::after{content:none !important;display:none !important;background:none !important;border:none !important;box-shadow:none !important;}',
+      'body.__cg-title .mpage__poster .poster{border-radius:18px !important;overflow:hidden !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 14px 34px rgba(0,0,0,.45) !important;}',
+      'body.__cg-title .mpage__badge:not(.mpage__badge--rank){border-radius:999px !important;background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06)), rgba(10,12,16,.42) !important;-webkit-backdrop-filter:blur(10px) saturate(160%) !important;backdrop-filter:blur(10px) saturate(160%) !important;border:1px solid rgba(255,255,255,.26) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.4), 0 4px 14px rgba(0,0,0,.3) !important;}',
+      'body.__cg-title .mpage__reviews-chip{border-radius:14px !important;background:linear-gradient(150deg, rgba(255,255,255,.15), rgba(255,255,255,.05) 45%, rgba(74,222,128,.07)), rgba(31,36,44,.72) !important;-webkit-backdrop-filter:blur(14px) saturate(160%) !important;backdrop-filter:blur(14px) saturate(160%) !important;border:1px solid rgba(255,255,255,.22) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 10px 28px rgba(0,0,0,.35) !important;}',
+      'body.__cg-title .mpage__covers-link{border-radius:12px !important;background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06)), rgba(10,12,16,.42) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.26) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.45), 0 6px 18px rgba(0,0,0,.32) !important;}',
+      'body.__cg-title .mpage__read{border-radius:16px !important;background:linear-gradient(135deg, rgba(103,232,249,.85), rgba(34,211,238,.62)) !important;-webkit-backdrop-filter:blur(10px) saturate(170%) !important;backdrop-filter:blur(10px) saturate(170%) !important;border:1px solid rgba(255,255,255,.55) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.75), inset 0 -1px 1px rgba(8,145,178,.35), 0 10px 30px rgba(34,211,238,.28) !important;}',
+      'body.__cg-title .mpage__follow-btn,body.__cg-title .mpage__collect-btn{border-radius:16px !important;background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06)), rgba(10,32,44,.55) !important;-webkit-backdrop-filter:blur(14px) saturate(160%) !important;backdrop-filter:blur(14px) saturate(160%) !important;border:1px solid rgba(103,232,249,.35) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.45), 0 8px 24px rgba(0,0,0,.35) !important;}',
+      'body.__cg-title .mpage__cta-icon{border-radius:14px !important;background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06)), rgba(10,12,16,.42) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.28) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.5), 0 6px 18px rgba(0,0,0,.32) !important;}',
+      'body.__cg-title .mpage__details-shell-toggle{border-radius:14px !important;background:linear-gradient(135deg, rgba(255,255,255,.15), rgba(255,255,255,.06)), rgba(10,12,16,.42) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.26) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.45), 0 6px 18px rgba(0,0,0,.3) !important;}',
+      'body.__cg-title .mpage__tags-more{border-radius:999px !important;background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06)), rgba(10,12,16,.42) !important;-webkit-backdrop-filter:blur(10px) saturate(160%) !important;backdrop-filter:blur(10px) saturate(160%) !important;border:1px solid rgba(255,255,255,.26) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.4), 0 4px 14px rgba(0,0,0,.3) !important;}',
+      'body.__cg-title .social-share__btn{border-radius:14px !important;background:linear-gradient(135deg, rgba(255,255,255,.20), rgba(255,255,255,.07) 50%, rgba(255,255,255,.12)) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.28) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.5), 0 6px 18px rgba(0,0,0,.35) !important;}',
+      'body.__cg-title .mchap-search{border-radius:14px !important;background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06)), rgba(10,12,16,.42) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.24) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.45), 0 6px 18px rgba(0,0,0,.3) !important;}',
+      'body.__cg-title .mpage__group .ubtn{border-radius:14px !important;background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06)), rgba(10,12,16,.42) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.24) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.45), 0 6px 18px rgba(0,0,0,.3) !important;}',
+      'body.__cg-title .mchap-toolbar__sort{border-radius:14px !important;background:linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.06)), rgba(10,12,16,.42) !important;-webkit-backdrop-filter:blur(12px) saturate(160%) !important;backdrop-filter:blur(12px) saturate(160%) !important;border:1px solid rgba(255,255,255,.24) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.45), 0 6px 18px rgba(0,0,0,.3) !important;}',
+      'body.__cg-title .mchap-toolbar__sort .useg__btn.is-on{border-radius:10px !important;background:linear-gradient(135deg, rgba(103,232,249,.35), rgba(34,211,238,.18)) !important;border:1px solid rgba(165,243,252,.5) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.55), 0 4px 14px rgba(34,211,238,.25) !important;}',
+      'body.__cg-title .mchap-item{border-radius:16px !important;background:linear-gradient(135deg, rgba(255,255,255,.09), rgba(255,255,255,.03)), rgba(22,26,33,.92) !important;border:1px solid rgba(255,255,255,.16) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12), 0 8px 22px rgba(0,0,0,.30) !important;}',
+      'body.__cg-title .__cg-row-current{background:linear-gradient(135deg, rgba(103,232,249,.20), rgba(34,211,238,.08)), rgba(13,42,52,.92) !important;border-color:rgba(103,232,249,.45) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 8px 24px rgba(8,145,178,.25) !important;}'
+    ].join('\n');
+
+    function isHomeRoute() {
+      var p = location.pathname || '/';
+      return p === '/' || p.indexOf('/home') === 0 || p.indexOf('/browse') === 0;
+    }
+
+    function injectGlassCss() {
+      if (document.getElementById('__comix_glass_css')) return;
+      var parent = document.head || document.documentElement;
+      if (!parent) return;
+      var style = document.createElement('style');
+      style.id = '__comix_glass_css';
+      style.textContent = GLASS_CSS;
+      parent.appendChild(style);
+    }
+
+    function findRingWrapper(textEl) {
+      var el = textEl;
+      for (var d = 0; d < 4 && el; d++) {
+        el = el.parentElement;
+        if (!el) break;
+        if (el.querySelector && el.querySelector('svg, circle')) {
+          try {
+            var r = el.getBoundingClientRect();
+            if (r.width > 0 && r.width <= 100 && r.height <= 100) return el;
+          } catch (e) {}
+        }
+      }
+      return null;
+    }
+
+    function tagChipsAndRings() {
+      var posters = document.querySelectorAll('.card__poster-wrap');
+      var tagged = [];
+      function hasTaggedAncestor(el) {
+        var p = el.parentElement;
+        while (p) {
+          if (tagged.indexOf(p) !== -1) return true;
+          p = p.parentElement;
+        }
+        return false;
+      }
+      var i, j, el, t;
+      for (i = 0; i < posters.length; i++) {
+        var nodes = posters[i].querySelectorAll('*');
+        for (j = 0; j < nodes.length; j++) {
+          el = nodes[j];
+          if (!el.classList || el.classList.contains('__cg-chip')) continue;
+          t = (el.textContent || '').trim();
+          if (/^Ch\.\d+(\.\d+)?$/.test(t) && el.children.length <= 2 && !hasTaggedAncestor(el)) {
+            el.classList.add('__cg-chip');
+            tagged.push(el);
+          }
+        }
+      }
+      for (i = 0; i < posters.length; i++) {
+        var ringNodes = posters[i].querySelectorAll('*');
+        for (j = 0; j < ringNodes.length; j++) {
+          el = ringNodes[j];
+          t = (el.textContent || '').trim();
+          if (!/^\d{1,3}%$/.test(t)) continue;
+          var wrap = findRingWrapper(el);
+          if (wrap) {
+            if (wrap.classList && !wrap.classList.contains('__cg-ringwrap')) {
+              wrap.classList.add('__cg-ringwrap');
+            }
+          } else if (el.classList && !el.classList.contains('__cg-ringtext')) {
+            el.classList.add('__cg-ringtext');
+          }
+        }
+      }
+    }
+
+    function isReaderRoute() {
+      return /^\/title\/[^/]+\/\d+-chapter/.test(location.pathname || '');
+    }
+
+    function isTitleRoute() {
+      return /^\/title\/[^/]+\/?$/.test(location.pathname || '');
+    }
+
+    var SVG_PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 5l7 7-7 7zM13 5l7 7-7 7z"/></svg>';
+    var SVG_PAUSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>';
+    var autoOn = false;
+    var autoRaf = null;
+    var autoLast = 0;
+    var pageRaf = false;
+
+    function getTotalPages() {
+      var segs = document.querySelectorAll('.rpage-progress__seg');
+      if (segs.length) return segs.length;
+      return document.querySelectorAll('.rpage-page').length || 1;
+    }
+
+    function getCurrentPageIndex() {
+      var segs = document.querySelectorAll('.rpage-progress__seg');
+      for (var i = 0; i < segs.length; i++) {
+        if (segs[i].classList.contains('is-active')) return i;
+      }
+      var pages = document.querySelectorAll('.rpage-page');
+      var y = window.innerHeight * 0.4;
+      var best = 0;
+      for (var j = 0; j < pages.length; j++) {
+        if (pages[j].getBoundingClientRect().top <= y) best = j;
+        else break;
+      }
+      return best;
+    }
+
+    function goToPage(idx) {
+      var segs = document.querySelectorAll('.rpage-progress__seg');
+      if (segs[idx]) {
+        segs[idx].click();
+        return;
+      }
+      var pages = document.querySelectorAll('.rpage-page');
+      if (pages[idx]) pages[idx].scrollIntoView();
+    }
+
+    function updatePageIndicator() {
+      var wrap = document.querySelector('.__cg-scrubwrap');
+      if (!wrap) return;
+      var total = getTotalPages();
+      var idx = Math.min(getCurrentPageIndex(), Math.max(0, total - 1));
+      var cur = idx + 1;
+      var pct = total <= 1 ? 100 : (idx / (total - 1)) * 100;
+      var fill = wrap.querySelector('.__cg-scrub-fill');
+      if (fill) fill.style.width = pct + '%';
+      var knob = wrap.querySelector('.__cg-scrub-knob');
+      if (knob) knob.style.left = pct + '%';
+      var lab = wrap.querySelector('.__cg-pageind');
+      if (lab) lab.textContent = cur + ' / ' + total;
+      var scrub = wrap.querySelector('.__cg-scrub');
+      if (scrub) {
+        scrub.setAttribute('aria-valuemax', String(total));
+        scrub.setAttribute('aria-valuenow', String(cur));
+      }
+    }
+
+    function schedulePageUpdate() {
+      if (pageRaf) return;
+      pageRaf = true;
+      requestAnimationFrame(function () {
+        pageRaf = false;
+        try {
+          if (isReaderRoute()) updatePageIndicator();
+        } catch (e) {}
+      });
+    }
+
+    function atBottom() {
+      var doc = document.documentElement;
+      var h = Math.max(doc ? doc.scrollHeight : 0, document.body ? document.body.scrollHeight : 0);
+      return window.scrollY + window.innerHeight >= h - 8;
+    }
+
+    function autoStep(ts) {
+      if (!autoOn) return;
+      if (autoLast) window.scrollBy(0, 170 * ((ts - autoLast) / 1000));
+      autoLast = ts;
+      if (atBottom()) {
+        setAutoScroll(false);
+        return;
+      }
+      autoRaf = requestAnimationFrame(autoStep);
+    }
+
+    function setAutoScroll(on) {
+      autoOn = on;
+      var b = document.querySelector('.__cg-auto-btn');
+      if (b) {
+        b.classList.toggle('__cg-on', on);
+        b.innerHTML = on ? SVG_PAUSE : SVG_PLAY;
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+      if (autoRaf) {
+        cancelAnimationFrame(autoRaf);
+        autoRaf = null;
+      }
+      if (on) {
+        autoLast = 0;
+        autoRaf = requestAnimationFrame(autoStep);
+      }
+    }
+
+    function ensureReaderExtras() {
+      if (!document.querySelector('.__cg-auto-btn')) {
+        var host = document.querySelector('.rpage-floatctl__col') || document.querySelector('.rpage-floatctl');
+        if (host) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'rpage-floatctl__btn __cg-auto-btn';
+          btn.setAttribute('aria-label', 'Auto-scroll');
+          btn.setAttribute('aria-pressed', autoOn ? 'true' : 'false');
+          btn.title = 'Auto-scroll';
+          btn.innerHTML = autoOn ? SVG_PAUSE : SVG_PLAY;
+          if (autoOn) btn.classList.add('__cg-on');
+          btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            setAutoScroll(!autoOn);
+          });
+          btn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+          host.appendChild(btn);
+        }
+      }
+      var controls = document.querySelector('.rpage-bottombar__controls');
+      if (controls && !controls.querySelector('.__cg-scrubwrap')) {
+        var wrap = document.createElement('div');
+        wrap.className = '__cg-scrubwrap';
+        wrap.innerHTML = '<div class="__cg-scrub" role="slider" aria-label="Page progress" aria-valuemin="1" aria-valuemax="1" aria-valuenow="1"><div class="__cg-scrub-track"><div class="__cg-scrub-fill"></div><div class="__cg-scrub-knob"></div></div></div><span class="__cg-pageind">1 / 1</span>';
+        var scrub = wrap.querySelector('.__cg-scrub');
+        var track = wrap.querySelector('.__cg-scrub-track');
+        var scrubbing = false;
+        function scrubTo(clientX) {
+          var r = track.getBoundingClientRect();
+          if (r.width <= 0) return;
+          var ratio = (clientX - r.left) / r.width;
+          ratio = Math.max(0, Math.min(1, ratio));
+          goToPage(Math.round(ratio * Math.max(0, getTotalPages() - 1)));
+        }
+        scrub.addEventListener('pointerdown', function (e) {
+          scrubbing = true;
+          try { scrub.setPointerCapture(e.pointerId); } catch (err) {}
+          e.preventDefault();
+          e.stopPropagation();
+          scrubTo(e.clientX);
+        });
+        scrub.addEventListener('pointermove', function (e) {
+          if (scrubbing) scrubTo(e.clientX);
+        });
+        scrub.addEventListener('pointerup', function () { scrubbing = false; });
+        scrub.addEventListener('pointercancel', function () { scrubbing = false; });
+        controls.insertBefore(wrap, controls.firstChild);
+      }
+    }
+
+    function tagCurrentChapterRows() {
+      var btns = document.querySelectorAll('.mchap-bookmark[aria-pressed="true"]');
+      for (var i = 0; i < btns.length; i++) {
+        var li = btns[i].closest ? btns[i].closest('.mchap-item') : null;
+        if (li && li.classList && !li.classList.contains('__cg-row-current')) {
+          li.classList.add('__cg-row-current');
+        }
+      }
+    }
+
+    function syncGlassUI() {
+      if (!document.body) return;
+      var home = isHomeRoute();
+      var reader = isReaderRoute();
+      var title = isTitleRoute();
+      document.body.classList.toggle('__cg-ui', home);
+      document.body.classList.toggle('__cg-reader', reader);
+      document.body.classList.toggle('__cg-title', title);
+      injectGlassCss();
+      if (home) tagChipsAndRings();
+      if (title) tagCurrentChapterRows();
+      if (reader) {
+        ensureReaderExtras();
+        updatePageIndicator();
+      } else if (autoOn) {
+        setAutoScroll(false);
+      }
+    }
+
+    var uiTimer = null;
+    function scheduleGlassSync() {
+      if (uiTimer) return;
+      uiTimer = setTimeout(function () {
+        uiTimer = null;
+        try { syncGlassUI(); } catch (e) {}
+      }, 120);
+    }
+
+    function startGlassObserver() {
+      var root = document.documentElement;
+      if (!root) {
+        setTimeout(startGlassObserver, 0);
+        return;
+      }
+      var mo = new MutationObserver(function () { scheduleGlassSync(); });
+      mo.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-pressed'] });
+      try { syncGlassUI(); } catch (e) {}
+    }
+
+    window.addEventListener('popstate', scheduleGlassSync);
+    window.addEventListener('scroll', schedulePageUpdate, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (!autoOn) return;
+      var t = e.target;
+      if (t && t.closest && t.closest('.__cg-scrubwrap')) return;
+      setAutoScroll(false);
+    }, { passive: true });
+    window.addEventListener('wheel', function (e) {
+      if (!autoOn) return;
+      var t = e.target;
+      if (t && t.closest && t.closest('.__cg-scrubwrap')) return;
+      setAutoScroll(false);
+    }, { passive: true });
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', scheduleGlassSync);
+    }
+    startGlassObserver();
+  }
+  try { initGlassUI(); } catch (e) {}
+})();

@@ -1,0 +1,183 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>html,body{margin:0;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+const q = new URLSearchParams(location.search);
+const model = q.get('model');
+const view = q.get('view') || 'icon';       // icon: straight-on app icon, hero: tilted 3/4 showcase
+const size = +q.get('size') || 1024;
+const transparent = q.get('bg') === 'none'; // final icon export: transparent, tight framing, no floor shadow
+const deg = THREE.MathUtils.degToRad;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: transparent, premultipliedAlpha: !transparent, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(size, size);
+renderer.toneMapping = THREE.NeutralToneMapping; // keeps the cyan brand color from shifting
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.VSMShadowMap;
+document.body.appendChild(renderer.domElement);
+
+// Studio environment: dark zenith so flat glossy faces stay dark, softboxes low on the sides
+// so only bevels (tilted normals) catch the bright reflections.
+function studio() {
+  const env = new THREE.Scene();
+  env.add(new THREE.Mesh(new THREE.SphereGeometry(10, 64, 32), new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec3 d; void main(){
+      vec3 zen = vec3(0.012, 0.018, 0.030), hor = vec3(0.070, 0.090, 0.125), gnd = vec3(0.004, 0.005, 0.008);
+      vec3 c = d.y > 0.0 ? mix(hor, zen, pow(d.y, 0.55)) : mix(hor, gnd, pow(-d.y, 0.45));
+      gl_FragColor = vec4(c, 1.0); }`,
+  })));
+  const box = (color, power, w, h, az, el, dist = 6) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
+    m.position.set(dist * Math.cos(deg(el)) * Math.sin(deg(az)), dist * Math.sin(deg(el)), dist * Math.cos(deg(el)) * Math.cos(deg(az)));
+    m.lookAt(0, 0, 0);
+    env.add(m);
+  };
+  box('#fff3e6', 6, 5, 3.2, -135, 34);  // key softbox, top-left of the icon
+  box('#7fd6ff', 4, 6, 1.4, 45, 22);    // cool rim strip, bottom-right
+  box('#ffffff', 2, 1.2, 6, -45, 40);   // thin strip, top-right sparkle
+  box('#ffffff', 1.2, 6, 1.0, 135, 28); // faint fill, bottom-left
+  return env;
+}
+const pmrem = new THREE.PMREMGenerator(renderer);
+const scene = new THREE.Scene();
+scene.environment = pmrem.fromScene(studio(), 0.02).texture;
+scene.environmentIntensity = 1.0;
+
+if (!transparent) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(256, 210, 10, 256, 256, 400);
+  grad.addColorStop(0, '#4a5f7d');
+  grad.addColorStop(0.55, '#243045');
+  grad.addColorStop(1, '#0c1018');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 512, 512);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  scene.background = tex;
+}
+
+// Materials by Sculta material name: same palette, upgraded to physical shading.
+const mats = {
+  tile: new THREE.MeshPhysicalMaterial({ color: '#16243a', metalness: 0.15, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.08 }),
+  plate: new THREE.MeshPhysicalMaterial({ color: '#22334d', metalness: 0.1, roughness: 0.5, clearcoat: 0.6, clearcoatRoughness: 0.15 }),
+  cyan: new THREE.MeshPhysicalMaterial({ color: '#00c4e4', metalness: 0.0, roughness: 0.3, clearcoat: 0.45, clearcoatRoughness: 0.06,
+                                         emissive: '#00e8ff', emissiveIntensity: 0.3 }),
+  silver: new THREE.MeshPhysicalMaterial({ color: '#dfe6ee', metalness: 0.55, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.1 }),
+};
+
+const gltf = await new GLTFLoader().loadAsync(model);
+const icon = gltf.scene;
+icon.traverse(o => {
+  if (!o.isMesh) return;
+  const name = Object.keys(mats).find(k => o.material.name.startsWith(k));
+  if (!name) throw new Error('unmapped material ' + o.material.name);
+  o.material = mats[name];
+  o.castShadow = o.receiveShadow = true;
+});
+
+const pivot = new THREE.Group();
+pivot.add(icon);
+scene.add(pivot);
+
+// Key light: warm spot, top-left. Close enough that its falloff puts a gradient across the face.
+const key = new THREE.SpotLight('#fff1e0', 15, 0, deg(38), 1, 2);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.radius = 5;
+key.shadow.blurSamples = 20;
+key.shadow.bias = -0.0004;
+key.shadow.normalBias = 0.004;
+key.shadow.camera.near = 0.5;
+key.shadow.camera.far = 10;
+scene.add(key, key.target);
+
+// Rim light: cool blue from the opposite side, outlines the bevels.
+const rim = new THREE.DirectionalLight('#5fc8ff', 1.4);
+scene.add(rim, rim.target);
+
+// Glow: dim cyan point lights inside the X so the plate around it picks up its light.
+for (const [x, z, i] of [[0, 0, 0.007], [0.15, 0.15, 0.0045], [-0.15, 0.15, 0.0045], [0.15, -0.15, 0.0045], [-0.15, -0.15, 0.0045]]) {
+  const p = new THREE.PointLight('#1ccfff', i, 0.6, 2);
+  p.position.set(x, 0.2, z);
+  icon.add(p);
+}
+
+// Floor that only shows the shadow.
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.ShadowMaterial({ opacity: 0.5 }));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+let camera;
+if (view === 'icon') {
+  floor.position.y = -0.112;
+  floor.visible = !transparent;
+  camera = new THREE.PerspectiveCamera(20, 1, 0.1, 20);
+  camera.position.set(0, transparent ? 3.24 : 3.9, 0);
+  camera.up.set(0, 0, -1);
+  camera.lookAt(0, 0, 0);
+  key.position.set(-1.2, 2.3, -1.05);
+  rim.position.set(2.2, 1.2, 2.0);
+} else {
+  pivot.rotation.order = 'YXZ';
+  pivot.rotation.set(deg(62), deg(-24), 0);
+  pivot.position.set(0, 0.72, 0);
+  camera = new THREE.PerspectiveCamera(28, 1, 0.1, 30);
+  camera.position.set(0, 1.04, 3.2);
+  camera.lookAt(0, 0.66, 0);
+  key.position.set(-1.4, 2.6, 2.2);
+  key.target.position.set(0, 0.6, 0);
+  floor.material.opacity = 0.38;
+  rim.position.set(2.6, 1.8, -2.4);
+  rim.target.position.set(0, 0.6, 0);
+}
+
+const rt = new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType, samples: 4 });
+const composer = new EffectComposer(renderer, rt);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(size, size), 0.4, 0.5, 0.62));
+if (transparent) {
+  // Bloom writes alpha everywhere: take coverage from a plain render and un-premultiply the color.
+  const mask = new THREE.WebGLRenderTarget(size, size, { samples: 4 });
+  renderer.setRenderTarget(mask);
+  renderer.render(scene, camera);
+  renderer.setRenderTarget(null);
+  composer.addPass(new ShaderPass(new THREE.ShaderMaterial({
+    uniforms: { tDiffuse: { value: null }, tMask: { value: mask.texture } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse, tMask; varying vec2 vUv;
+      void main() { float a = texture2D(tMask, vUv).a; gl_FragColor = vec4(texture2D(tDiffuse, vUv).rgb / max(a, 1e-3), a); }`,
+  })));
+}
+composer.addPass(new OutputPass());
+composer.render();
+
+window.__done = true;
+</script>
+</body>
+</html>
