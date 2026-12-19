@@ -793,6 +793,7 @@
 
     var CSS2 = [
       '#__cg_home2{position:fixed;inset:0;z-index:2147483000;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(420px 260px at -60px -40px,rgba(168,85,247,.28),transparent 65%),radial-gradient(420px 280px at 105% 0%,rgba(34,211,238,.20),transparent 65%),radial-gradient(500px 340px at 50% 108%,rgba(34,211,238,.10),transparent 65%),#0a0d12;color:#eef4ff;font-family:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;padding:18px 16px 20px;}',
+      'html.__cg-home2-on,html.__cg-home2-on body{background:#0a0d12 !important;}',
       'html.__cg-home2-on #app-root{display:none !important;}',
       'body.__cg-home2-lock{overflow:hidden !important;}',
       '#__cg_home2 .cg2-glass{background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.06)),rgba(13,17,23,.55);-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 1px rgba(255,255,255,.35),0 8px 24px rgba(0,0,0,.35);}',
@@ -886,6 +887,19 @@
       return s;
     }
 
+    // runs at document start, before body exists, so the stock home never paints
+    function earlyHide() {
+      if (!document.documentElement) return false;
+      if (!document.getElementById('__cg_home2_css')) {
+        var st = document.createElement('style');
+        st.id = '__cg_home2_css';
+        st.textContent = CSS2;
+        (document.head || document.documentElement).appendChild(st);
+      }
+      document.documentElement.classList.add('__cg-home2-on');
+      return true;
+    }
+
     function hideOverlay() {
       if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
       overlay = null;
@@ -899,13 +913,7 @@
         return true;
       }
       if (!document.body) return false;
-      if (!document.getElementById('__cg_home2_css')) {
-        var st = document.createElement('style');
-        st.id = '__cg_home2_css';
-        st.textContent = CSS2;
-        (document.head || document.documentElement).appendChild(st);
-      }
-      document.documentElement.classList.add('__cg-home2-on');
+      earlyHide();
       document.body.classList.add('__cg-home2-lock');
       overlay = el('div', '');
       overlay.id = '__cg_home2';
@@ -1259,10 +1267,37 @@
       overlay.scrollTop = 0;
     }
 
+    // Keep the overlay up until React unmounts the stock home, so it never flashes
+    // between the URL change and the new route painting.
+    var leaveTimer = null;
+    function startLeaving(probe) {
+      state = 'leaving';
+      var t0 = Date.now();
+      clearInterval(leaveTimer);
+      leaveTimer = setInterval(function () {
+        if (state !== 'leaving') { clearInterval(leaveTimer); return; }
+        if (!probe.isConnected || Date.now() - t0 > 4000) {
+          clearInterval(leaveTimer);
+          hideOverlay();
+          state = 'away';
+        }
+      }, 40);
+    }
+
     function tick() {
       try {
         if (!isHome2Route()) {
-          if (state !== 'away') { hideOverlay(); state = 'away'; }
+          if (state === 'leaving') return;
+          if (state !== 'away') {
+            var probe = overlay ? document.querySelector('#app-root section') : null;
+            if (probe) startLeaving(probe); else { hideOverlay(); state = 'away'; }
+          }
+          return;
+        }
+        if (state === 'leaving') {
+          // came back to home before the new route replaced it
+          clearInterval(leaveTimer);
+          state = 'shown'; enriched = false; shownTries = 0; lastSig = '';
           return;
         }
         if (state === 'away') { state = 'seeking'; tries = 0; enriched = false; shownTries = 0; }
@@ -1308,6 +1343,13 @@
       }
     }
 
+    if (!earlyHide()) {
+      // documentElement does not exist yet at document start
+      var rootWatch = new MutationObserver(function () {
+        if (earlyHide()) rootWatch.disconnect();
+      });
+      rootWatch.observe(document, { childList: true });
+    }
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', function () {
         poll = setInterval(tick, 350);

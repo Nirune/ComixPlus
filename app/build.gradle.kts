@@ -10,8 +10,8 @@ android {
         applicationId = "com.nirune.comix"
         minSdk = 24
         targetSdk = 34
-        versionCode = 27
-        versionName = "1.23.0"
+        versionCode = 29
+        versionName = "1.23.2"
     }
 
     buildTypes {
