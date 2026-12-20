@@ -4,7 +4,7 @@
   <img src="design/icon-final-512.png" alt="ComixPlus icon" width="128">
 </p>
 
-A thin Android WebView client for [Comix](https://comix.ws) with aggressive ad blocking and a full custom "liquid glass" interface, including a rebuilt home page. No accounts, no telemetry, no cloud. Everything runs on your device.
+A thin Android WebView client for [Comix](https://comix.ws) with aggressive ad blocking and a full custom "liquid glass" interface, including a rebuilt home page. No separate ComixPlus account or backend. You sign in to comix.ws with email or Google inside the WebView.
 
 > **~470 KB APK** — smaller than a single manga chapter page image. One activity, one JavaScript file, one dependency. Installs in a second, almost no storage used.
 
