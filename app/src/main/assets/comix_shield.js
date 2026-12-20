@@ -1227,6 +1227,18 @@
       '#__cg_home2 .cg2-searchform{display:flex;gap:8px;}',
       '#__cg_home2 .cg2-searchinput{flex:1;min-width:0;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(10,12,16,.55);color:#fff;font-size:14px;padding:0 12px;outline:none;}',
       '#__cg_home2 .cg2-searchgo{flex:none;height:40px;padding:0 16px;border-radius:12px;border:1px solid rgba(var(--cg-a2,165,243,252),.5);background:linear-gradient(135deg,rgba(var(--cg-a3,103,232,249),.38),rgba(var(--cg-a4,34,211,238),.20));color:#fff;font-weight:800;font-size:13px;cursor:pointer;}',
+      '#__cg_home2 .cg2-sres{margin-top:10px;}',
+      '#__cg_home2 .cg2-sres:empty{display:none;}',
+      '#__cg_home2 .cg2-sritem{display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;text-decoration:none;color:#eef4ff;}',
+      '#__cg_home2 .cg2-sritem:hover{background:rgba(255,255,255,.08);}',
+      '#__cg_home2 .cg2-srthumb{width:34px;height:46px;flex:none;border-radius:8px;border:1px solid rgba(255,255,255,.28);box-shadow:0 4px 10px rgba(0,0,0,.35);object-fit:cover;background:#1e293b;}',
+      '#__cg_home2 .cg2-sravatar{width:34px;height:34px;border-radius:999px;}',
+      '#__cg_home2 .cg2-srbody{flex:1;min-width:0;}',
+      '#__cg_home2 .cg2-srtitle{font-size:13px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}',
+      '#__cg_home2 .cg2-srsub{font-size:10.5px;color:#8b98a9;margin-top:2px;text-transform:uppercase;letter-spacing:.04em;}',
+      '#__cg_home2 .cg2-srmeta{flex:none;font-size:11px;font-weight:700;color:rgb(var(--cg-a2,165,243,252));}',
+      '#__cg_home2 .cg2-srstatus{padding:10px 4px 2px;font-size:12px;color:#94a3b8;text-align:center;}',
+      '#__cg_home2 .cg2-srmore{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px;padding:9px;border-radius:12px;font-size:12px;font-weight:700;color:#dbeafe;text-decoration:none;background:linear-gradient(135deg,rgba(var(--cg-a3,103,232,249),.28),rgba(var(--cg-a4,34,211,238),.14)),rgba(10,12,16,.35);border:1px solid rgba(var(--cg-a2,165,243,252),.35);cursor:pointer;}',
       '#__cg_home2 .cg2-hero{position:relative;display:block;border-radius:22px;overflow:hidden;height:196px;margin-bottom:14px;border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 16px 36px rgba(0,0,0,.45);text-decoration:none;color:#fff;background:linear-gradient(140deg,rgb(var(--cg-g1,34,211,238)),rgb(var(--cg-g2,34,211,238)) 70%,rgb(var(--cg-g3,34,211,238)) 115%);}',
       '#__cg_home2 .cg2-hero img.cg2-heroimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}',
       '#__cg_home2 .cg2-heroshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,13,18,.05),rgba(10,13,18,.45) 70%,rgba(10,13,18,.72));}',
@@ -1316,7 +1328,25 @@
       return true;
     }
 
+    var siteSearchHideCss = '#app-root{visibility:hidden !important;}.search-pop,.search__backdrop{display:none !important;}';
+    function setSiteSearchUiHidden(hidden) {
+      try {
+        var ex = document.getElementById('__cg_site_search_hide');
+        if (hidden) {
+          if (!ex) {
+            ex = document.createElement('style');
+            ex.id = '__cg_site_search_hide';
+            ex.textContent = siteSearchHideCss;
+            (document.head || document.documentElement).appendChild(ex);
+          }
+        } else if (ex && ex.parentNode) {
+          ex.parentNode.removeChild(ex);
+        }
+      } catch (e) {}
+    }
+
     function hideOverlay() {
+      setSiteSearchUiHidden(false);
       if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
       overlay = null;
       document.documentElement.classList.remove('__cg-home2-on');
@@ -1545,19 +1575,164 @@
         head.appendChild(loginBtn);
       }
       overlay.appendChild(head);
-      // search sheet
+      // search sheet: live results are mirrored from the site's own search
+      // dropdown (driven underneath the overlay), so no API token handling here.
       var sheet = el('div', 'cg2-searchsheet cg2-glass');
       var form = el('form', 'cg2-searchform');
       var input = el('input', 'cg2-searchinput');
-      input.type = 'search'; input.placeholder = 'Search titles or users...';
+      input.type = 'search'; input.placeholder = 'Search titles or users...'; input.setAttribute('autocomplete', 'off');
       var go = el('button', 'cg2-searchgo', 'Search');
       go.type = 'submit';
       form.appendChild(input); form.appendChild(go);
       sheet.appendChild(form);
+      var sres = el('div', 'cg2-sres');
+      sheet.appendChild(sres);
       overlay.appendChild(sheet);
+      var siteInput = null;
+      var siteSearchArmed = false;
+      var siteSearchTimer = null;
+      var siteSearchPoll = null;
+      var lastMirroredQ = null;
+      function findSiteSearchInput() {
+        if (siteInput && siteInput.isConnected) return siteInput;
+        var all = document.querySelectorAll('input');
+        for (var i = 0; i < all.length; i++) {
+          var cand = all[i];
+          if (cand.type === 'text' && cand.placeholder === 'Search titles or users...' && !cand.classList.contains('cg2-searchinput')) { siteInput = cand; return cand; }
+        }
+        return null;
+      }
+      function setSiteInputValue(v) {
+        var inp = findSiteSearchInput();
+        if (!inp) return false;
+        try {
+          var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+          setter.call(inp, v);
+        } catch (e) { try { inp.value = v; } catch (e2) {} }
+        try { inp.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+        return true;
+      }
+      function armSiteSearch(open) {
+        // The site search query only runs while its form is focused and needs
+        // #app-root laid out, so reveal it while our sheet is open. Hide the
+        // site UI visually (layout stays) so its popover cannot leak above
+        // the overlay; results are mirrored into our sheet instead.
+        try {
+          if (open) {
+            document.documentElement.classList.remove('__cg-home2-on');
+            setSiteSearchUiHidden(true);
+            var tog = document.querySelector('.search-toggle');
+            var inp = findSiteSearchInput();
+            if (inp && !(inp.offsetWidth || inp.offsetHeight)) {
+              if (tog) {
+                tog.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+                tog.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+                tog.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+              }
+            }
+            siteSearchArmed = true;
+          } else {
+            siteSearchArmed = false;
+            if (siteSearchPoll) { clearInterval(siteSearchPoll); siteSearchPoll = null; }
+            setSiteSearchUiHidden(false);
+            if (isHome2Route()) document.documentElement.classList.add('__cg-home2-on');
+            var inp2 = findSiteSearchInput();
+            if (inp2) setSiteInputValue('');
+          }
+        } catch (e) {}
+      }
+      function mirrorSiteResults(q) {
+        sres.innerHTML = '';
+        if (!q) { lastMirroredQ = null; return; }
+        var pop = document.querySelector('.search-pop__panel');
+        var itemEls = pop ? pop.querySelectorAll('.search-pop__item--result, .search-pop__item--user') : null;
+        var statusEl = pop ? pop.querySelector('.search-pop__status') : null;
+        var emptyEl = pop ? pop.querySelector('.search-pop__empty') : null;
+        var shown = 0;
+        if (itemEls) {
+          for (var i = 0; i < itemEls.length && shown < 8; i++) {
+            var it = itemEls[i];
+            var link = it.querySelector('a[href]');
+            if (!link) continue;
+            var href = link.getAttribute('href');
+            var titleEl = it.querySelector('.search-pop__item-title');
+            var title = titleEl ? txt(titleEl) : txt(link);
+            if (!title || !href) continue;
+            var subEl = it.querySelector('.search-pop__item-sub');
+            var sub = subEl ? txt(subEl).replace(/\s*·\s*/g, ' · ') : '';
+            var metaEl = it.querySelector('.search-pop__item-meta');
+            var meta = metaEl ? txt(metaEl) : '';
+            var imgEl = it.querySelector('.search-pop__thumb img, .search-pop__avatar img, img');
+            var row = el('a', 'cg2-sritem');
+            row.href = href;
+            if (imgEl && imgEl.getAttribute('src')) {
+              var th = el('img', 'cg2-srthumb' + (it.classList.contains('search-pop__item--user') ? ' cg2-sravatar' : ''));
+              th.src = imgEl.getAttribute('src'); th.alt = ''; th.loading = 'lazy';
+              row.appendChild(th);
+            }
+            var body = el('div', 'cg2-srbody');
+            body.appendChild(el('div', 'cg2-srtitle', title));
+            if (sub) body.appendChild(el('div', 'cg2-srsub', sub));
+            row.appendChild(body);
+            if (meta) row.appendChild(el('div', 'cg2-srmeta', meta));
+            row.addEventListener('click', function (e) {
+              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+              e.preventDefault();
+              location.href = href;
+            });
+            sres.appendChild(row);
+            shown++;
+          }
+        }
+        if (!shown) {
+          var msg = statusEl ? txt(statusEl) : (emptyEl ? txt(emptyEl) : 'Searching...');
+          if (msg) sres.appendChild(el('div', 'cg2-srstatus', msg));
+        }
+        if (shown) {
+          var more = el('a', 'cg2-srmore', 'View all results for "' + q + '"');
+          more.href = '/browse?q=' + encodeURIComponent(q) + '&sort=relevance%3Adesc';
+          more.addEventListener('click', function (e) { e.preventDefault(); location.href = more.href; });
+          sres.appendChild(more);
+        }
+        lastMirroredQ = q;
+      }
+      function sitePopFingerprint(q) {
+        var pop = document.querySelector('.search-pop__panel');
+        if (!pop) return q + '|nopop';
+        var items = pop.querySelectorAll('.search-pop__item--result, .search-pop__item--user');
+        var firstLink = items.length ? items[0].querySelector('a[href]') : null;
+        var first = firstLink ? firstLink.getAttribute('href') : '';
+        var st = pop.querySelector('.search-pop__status') ? 'loading' : (pop.querySelector('.search-pop__empty') ? 'empty' : 'done');
+        return q + '|' + st + '|' + items.length + '|' + (first || '');
+      }
+      function scheduleMirror(q) {
+        if (siteSearchTimer) clearTimeout(siteSearchTimer);
+        siteSearchTimer = setTimeout(function () {
+          if (!siteSearchArmed) return;
+          setSiteInputValue(q);
+          if (!q) { sres.innerHTML = ''; lastMirroredQ = null; return; }
+          if (!siteSearchPoll) {
+            var lastFp = '';
+            siteSearchPoll = setInterval(function () {
+              if (!siteSearchArmed) return;
+              var cur = (input.value || '').trim();
+              var fp = sitePopFingerprint(cur);
+              if (fp !== lastFp) { lastFp = fp; mirrorSiteResults(cur); }
+              if (fp.indexOf('|done|') >= 0 || fp.indexOf('|empty|') >= 0) { clearInterval(siteSearchPoll); siteSearchPoll = null; }
+            }, 180);
+          }
+        }, 220);
+      }
+      input.addEventListener('input', function () {
+        var q = (input.value || '').trim();
+        if (!siteSearchArmed) return;
+        scheduleMirror(q);
+      });
       pill.addEventListener('click', function () {
+        var willOpen = !sheet.classList.contains('open');
         sheet.classList.toggle('open');
-        if (sheet.classList.contains('open')) { try { input.focus(); } catch (e) {} }
+        armSiteSearch(willOpen);
+        if (willOpen) { try { input.focus(); } catch (e) {} if ((input.value || '').trim()) scheduleMirror((input.value || '').trim()); }
       });
       form.addEventListener('submit', function (e) {
         e.preventDefault();
