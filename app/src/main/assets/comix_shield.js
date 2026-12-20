@@ -1675,11 +1675,13 @@
             if (sub) body.appendChild(el('div', 'cg2-srsub', sub));
             row.appendChild(body);
             if (meta) row.appendChild(el('div', 'cg2-srmeta', meta));
-            row.addEventListener('click', function (e) {
-              if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
-              e.preventDefault();
-              location.href = href;
-            });
+            (function (targetHref) {
+              row.addEventListener('click', function (e) {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+                e.preventDefault();
+                location.href = targetHref;
+              });
+            })(href);
             sres.appendChild(row);
             shown++;
           }
