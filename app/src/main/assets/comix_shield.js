@@ -252,6 +252,12 @@
     [['a2', 0.935, 0.8176, -1], ['a3', 0.923, 0.690, 0], ['a4', 0.857, 0.533, 1], ['a6', 0.913, 0.365, 5]].forEach(function (t) {
       root.style.setProperty('--cg-' + t[0], hslToRgb((h + t[3] + 360) % 360, Math.min(1, t[1] * k), t[2]).join(','));
     });
+    // Continue Reading hero gradient stops: the accent hue swept -32/0/+32
+    // degrees at IG-like lightness, so the ring varies like the old
+    // purple/pink/amber gradient but stays in the theme's hue family.
+    [['g1', -32, 0.55], ['g2', 0, 0.47], ['g3', 32, 0.52]].forEach(function (t) {
+      root.style.setProperty('--cg-' + t[0], hslToRgb((h + t[1] + 360) % 360, Math.min(1, 0.85 * k), t[2]).join(','));
+    });
   }
   try { applyAccent(); } catch (e) {}
 
@@ -1100,7 +1106,7 @@
       '#__cg_home2 .cg2-searchform{display:flex;gap:8px;}',
       '#__cg_home2 .cg2-searchinput{flex:1;min-width:0;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(10,12,16,.55);color:#fff;font-size:14px;padding:0 12px;outline:none;}',
       '#__cg_home2 .cg2-searchgo{flex:none;height:40px;padding:0 16px;border-radius:12px;border:1px solid rgba(var(--cg-a2,165,243,252),.5);background:linear-gradient(135deg,rgba(var(--cg-a3,103,232,249),.38),rgba(var(--cg-a4,34,211,238),.20));color:#fff;font-weight:800;font-size:13px;cursor:pointer;}',
-      '#__cg_home2 .cg2-hero{position:relative;display:block;border-radius:22px;overflow:hidden;height:196px;margin-bottom:14px;border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 16px 36px rgba(0,0,0,.45);text-decoration:none;color:#fff;background:linear-gradient(140deg,#7c3aed,#db2777 70%,#f59e0b 115%);}',
+      '#__cg_home2 .cg2-hero{position:relative;display:block;border-radius:22px;overflow:hidden;height:196px;margin-bottom:14px;border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 16px 36px rgba(0,0,0,.45);text-decoration:none;color:#fff;background:linear-gradient(140deg,rgb(var(--cg-g1,34,211,238)),rgb(var(--cg-g2,34,211,238)) 70%,rgb(var(--cg-g3,34,211,238)) 115%);}',
       '#__cg_home2 .cg2-hero img.cg2-heroimg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}',
       '#__cg_home2 .cg2-heroshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,13,18,.05),rgba(10,13,18,.45) 70%,rgba(10,13,18,.72));}',
       '#__cg_home2 .cg2-herobadge{position:absolute;top:12px;left:12px;padding:5px 10px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.12em;color:rgb(var(--cg-a2,165,243,252));}',
