@@ -17,6 +17,55 @@
   if (window.__comixShieldInstalled) return;
   window.__comixShieldInstalled = true;
 
+  /*
+   * Kill-switch / feature flags - survives rebuilds without APK update.
+   * Usage:
+   *   URL:    https://comix.ws/home?cg_no_home=1 or ?cg_no_glass=1 or ?cg_no_adblock=1
+   *   Console (Eruda): localStorage.setItem('cg_flags','{"home":false}') then reload
+   *   API:    __comixDisable('home') / __comixDisable('glass') / __comixDisable('adblock')
+   *           __comixEnable('home') / __comixEnable('all')
+   *   Check:  __comixFlags()
+   */
+  var CG_FLAGS = {};
+  try {
+    var _saved = null;
+    try { _saved = JSON.parse(localStorage.getItem('cg_flags') || '{}'); } catch (e2) { _saved = {}; }
+    for (var _k in _saved) { if (_saved.hasOwnProperty(_k)) CG_FLAGS[_k] = _saved[_k]; }
+  } catch (e) {}
+  try {
+    var _qs = location.search || '';
+    if (_qs.indexOf('cg_no_home=1') !== -1) CG_FLAGS.home = false;
+    if (_qs.indexOf('cg_no_glass=1') !== -1) CG_FLAGS.glass = false;
+    if (_qs.indexOf('cg_no_adblock=1') !== -1) CG_FLAGS.adblock = false;
+    if (_qs.indexOf('cg_no_all=1') !== -1) { CG_FLAGS.home = false; CG_FLAGS.glass = false; CG_FLAGS.adblock = false; }
+  } catch (e) {}
+  function cgEnabled(name, def) {
+    if (name in CG_FLAGS) return !!CG_FLAGS[name];
+    return def !== false;
+  }
+  try {
+    window.__comixFlags = function () { return { flags: CG_FLAGS, saved: (function(){ try{return JSON.parse(localStorage.getItem('cg_flags')||'{}')}catch(e){return{}} })() }; };
+    window.__comixDisable = function (what) {
+      try {
+        var f = {}; try { f = JSON.parse(localStorage.getItem('cg_flags') || '{}'); } catch (e) { f = {}; }
+        if (what === 'all') { f.home = false; f.glass = false; f.adblock = false; }
+        else { f[what] = false; }
+        localStorage.setItem('cg_flags', JSON.stringify(f));
+      } catch (e) {}
+      location.reload();
+    };
+    window.__comixEnable = function (what) {
+      try {
+        var f = {}; try { f = JSON.parse(localStorage.getItem('cg_flags') || '{}'); } catch (e) { f = {}; }
+        if (what === 'all' || !what) { f = {}; }
+        else { delete f[what]; }
+        if (Object.keys(f).length === 0) localStorage.removeItem('cg_flags');
+        else localStorage.setItem('cg_flags', JSON.stringify(f));
+      } catch (e) {}
+      location.reload();
+    };
+  } catch (e) {}
+
   var CSS = [
     /* sponsored / promo banners rendered by the site itself */
     '.home-banner',
@@ -51,6 +100,7 @@
   ].join(',') + '{display:none !important;visibility:hidden !important;pointer-events:none !important;}';
 
   function injectCss() {
+    if (!cgEnabled('adblock', true)) return;
     if (document.getElementById('__comix_shield_css')) return;
     var parent = document.head || document.documentElement;
     if (!parent) {
@@ -147,6 +197,7 @@
   }
 
   function startObserver() {
+    if (!cgEnabled('adblock', true)) return;
     var root = document.documentElement;
     if (!root) {
       setTimeout(startObserver, 0);
@@ -1863,6 +1914,6 @@
     }
   }
 
-  try { initGlassUI(); } catch (e) {}
-  try { initHomeRedesign(); } catch (e) {}
+  try { if (cgEnabled('glass', true)) initGlassUI(); } catch (e) {}
+  try { if (cgEnabled('home', true)) initHomeRedesign(); } catch (e) {}
 })();
