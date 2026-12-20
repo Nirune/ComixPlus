@@ -8,6 +8,12 @@ A thin Android WebView client for [Comix](https://comix.ws) with aggressive ad b
 
 > **~466 KB APK** — smaller than a single manga chapter page image. One activity, one JavaScript file, one dependency. Installs in a second, almost no storage used.
 
+## 📱 Preview
+
+<p align="center">
+  <img src="design/preview/preview-trio.png" alt="ComixPlus on a phone: rebuilt home with announcement feed, compact browse list, and series detail page" width="900">
+</p>
+
 ## ✨ Features
 
 - 🛡️ **Ad and tracker blocking**: requests to known ad and analytics hosts are blocked at the WebView level before they load, plus a shield script that hides leftover ad slots and removes overlay popups as they appear.
@@ -74,7 +80,7 @@ It lands in `app/build/outputs/apk/release/app-release.apk`. If you have a relea
 - `app/src/main/java/com/nirune/comix/MainActivity.java`: the WebView activity (blocking, deep links, OAuth popup handling for Waydroid, file chooser, offline page)
 - `app/src/main/assets/comix_shield.js`: the injected shield: ad blocking, OAuth same-window forcing, glass UI, announcement feed, kill-switch flags and the home redesign
 - `app/src/main/res`: launcher icons and the app name
-- `design/`: icon source files and liquid glass style previews
+- `design/`: icon source files, liquid glass style previews, and phone preview mockups (`preview/preview-trio.png`, captured on a real device)
 
 ## 📄 License
 
