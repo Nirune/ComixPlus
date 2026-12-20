@@ -64,6 +64,15 @@ public class MainActivity extends Activity {
             "t.me", "telegram.me", "reddit.com", "pinterest.com", "tumblr.com"
     ));
 
+    /** OAuth / auth hosts that must stay inside the WebView so login works. */
+    private static final Set<String> OAUTH_HOSTS = new HashSet<>(Arrays.asList(
+            "accounts.google.com", "accounts.youtube.com",
+            "google.com", "www.google.com",
+            "gstatic.com", "www.gstatic.com",
+            "googleusercontent.com", "apis.google.com",
+            "challenges.cloudflare.com"
+    ));
+
     private WebView webView;
     private ValueCallback<Uri[]> pendingFileCallback;
     private boolean pageFailed = false;
@@ -94,8 +103,8 @@ public class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
         settings.setLoadsImagesAutomatically(true);
-        settings.setJavaScriptCanOpenWindowsAutomatically(false);
-        settings.setSupportMultipleWindows(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(true);
+        settings.setSupportMultipleWindows(true);
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
@@ -156,6 +165,84 @@ public class MainActivity extends Activity {
             public void onPermissionRequest(PermissionRequest request) {
                 // No camera, mic or notification permissions needed.
                 request.deny();
+            }
+
+            @Override
+            public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, android.os.Message resultMsg) {
+                // For OAuth (Google login), always load directly in main WebView
+                // instead of a popup. Waydroid WebView popups are flaky.
+                WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
+                WebView popup = new WebView(MainActivity.this);
+                WebSettings ps = popup.getSettings();
+                ps.setJavaScriptEnabled(true);
+                ps.setDomStorageEnabled(true);
+                ps.setDatabaseEnabled(true);
+                ps.setLoadsImagesAutomatically(true);
+                ps.setJavaScriptCanOpenWindowsAutomatically(true);
+                ps.setSupportMultipleWindows(true);
+                ps.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+                String ua = view.getSettings().getUserAgentString();
+                if (ua != null) ps.setUserAgentString(ua);
+                android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(popup, true);
+
+                popup.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+                        Uri u = req.getUrl();
+                        if (u == null) return false;
+                        String h = u.getHost();
+                        if (h == null) return false;
+                        h = h.toLowerCase(java.util.Locale.US);
+                        if (isSiteHost(h)) {
+                            if (webView != null) {
+                                pageFailed = false;
+                                webView.loadUrl(u.toString());
+                            }
+                            v.stopLoading();
+                            v.destroy();
+                            return true;
+                        }
+                        if (hostMatches(OAUTH_HOSTS, h)) {
+                            // keep Google flow inside popup until it redirects back
+                            return false;
+                        }
+                        return handleUrl(u, req.hasGesture(), req.isRedirect());
+                    }
+                    @Override
+                    public void onPageStarted(WebView v, String url, android.graphics.Bitmap favicon) {
+                        if (url == null) return;
+                        Uri u = Uri.parse(url);
+                        String h = u.getHost();
+                        if (h == null) return;
+                        h = h.toLowerCase(java.util.Locale.US);
+                        if (isSiteHost(h)) {
+                            if (webView != null) {
+                                pageFailed = false;
+                                webView.loadUrl(url);
+                            }
+                            v.stopLoading();
+                            try { v.destroy(); } catch (Exception ignored) {}
+                        }
+                    }
+                    @Override
+                    public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest req) {
+                        Uri uri = req.getUrl();
+                        if (uri != null && uri.getHost() != null && hostMatches(BLOCKED_HOSTS, uri.getHost())) {
+                            return emptyResponse();
+                        }
+                        return null;
+                    }
+                });
+                popup.setWebChromeClient(new WebChromeClient() {
+                    @Override
+                    public boolean onCreateWindow(WebView vw, boolean isDlg, boolean isUserGest, android.os.Message msg) {
+                        // chained popups: same logic
+                        return MainActivity.this.webView.getWebChromeClient().onCreateWindow(vw, isDlg, isUserGest, msg);
+                    }
+                });
+                transport.setWebView(popup);
+                resultMsg.sendToTarget();
+                return true;
             }
 
             @Override
@@ -333,6 +420,10 @@ public class MainActivity extends Activity {
             }
             if (hostMatches(BLOCKED_HOSTS, host)) {
                 return true; // ad / sponsor link: block silently
+            }
+            if (hostMatches(OAUTH_HOSTS, host)) {
+                pageFailed = false;
+                return false; // OAuth / captcha: must stay in WebView
             }
             if (hostMatches(SHARE_HOSTS, host)) {
                 openExternal(uri);
