@@ -84,5 +84,5 @@ It lands in `app/build/outputs/apk/release/app-release.apk`. If you have a relea
 
 ## 📄 License
 
-No license file has been added yet, so all rights are reserved by the author for now.
+Released under the [MIT License](LICENSE). It covers the ComixPlus code only, not the Comix site or its content.
 
