@@ -534,6 +534,13 @@
       '#__cg_dock .cg2-dockitem .cg2-ic{width:38px;height:38px;border-radius:14px;display:grid;place-items:center;}',
       '#__cg_dock .cg2-dockitem.on .cg2-ic{background:linear-gradient(135deg,rgba(var(--cg-a3,103,232,249),.38),rgba(var(--cg-a4,34,211,238),.18));border:1px solid rgba(var(--cg-a2,165,243,252),.5);box-shadow:inset 0 1px 1px rgba(255,255,255,.5),0 6px 16px rgba(var(--cg-a4,34,211,238),.3);color:rgb(var(--cg-a2,165,243,252));}',
       'body.__cg-dock{padding-bottom:96px !important;}',
+      '#__cg_sel{position:fixed;right:12px;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 86px);z-index:141;display:flex;gap:8px;align-items:center;padding:7px;border-radius:999px;background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.06)),rgba(13,17,23,.78);-webkit-backdrop-filter:blur(14px) saturate(170%);backdrop-filter:blur(14px) saturate(170%);border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 1px rgba(255,255,255,.35),0 8px 24px rgba(0,0,0,.35);font-family:inherit;}',
+      '#__cg_sel button{border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#eaf6ff;border-radius:999px;padding:9px 14px;font:700 12px/1 inherit;cursor:pointer;}',
+      '#__cg_sel button.cg-danger{background:rgba(239,68,68,.38);border-color:rgba(248,113,113,.7);color:#fff;}',
+      '#__cg_sel button:disabled{opacity:.45;}',
+      '#__cg_sel .cg-msg{padding:0 10px;font-size:12px;font-weight:700;color:#eaf6ff;}',
+      '.__cg-sel{position:relative;outline:2px solid rgb(var(--cg-a4,34,211,238));outline-offset:-2px;border-radius:14px;}',
+      '.__cg-sel::after{content:"\\2713";position:absolute;top:8px;left:8px;z-index:5;width:24px;height:24px;border-radius:999px;display:grid;place-items:center;font-size:14px;font-weight:800;color:#06222b;background:rgb(var(--cg-a3,103,232,249));box-shadow:0 2px 8px rgba(0,0,0,.45);}',
       'body:has(input:focus,textarea:focus) #__cg_dock{display:none;}',
       'body .ubtn--primary{background-image:linear-gradient(135deg, rgba(255,255,255,.38), rgba(255,255,255,.10) 55%, rgba(255,255,255,.18)) !important;border:1px solid rgba(255,255,255,.55) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.45), 0 6px 20px rgba(var(--cg-a4,34,211,238),.30) !important;}'
     ].join('\n');
@@ -861,6 +868,104 @@
       return global;
     }
 
+    // Select mode on the profile History tab: picks cards and drives the site's own
+    // "Remove from history" buttons one by one (no API calls of our own).
+    var selMode = false, selBusy = false, selMsg = '', selArmed = false, selKey = '', armTimer = null;
+    var REMOVE_SEL = 'button[aria-label="Remove from history"]';
+    function isHistoryTab() {
+      return (location.pathname || '').replace(/\/$/, '') === '/user' && /(^|[?&])tab=history(&|$)/.test(location.search);
+    }
+    function histItems() {
+      var out = [], btns = document.querySelectorAll('#app-root ' + REMOVE_SEL);
+      for (var i = 0; i < btns.length; i++) {
+        var e = btns[i];
+        while (e && e.parentElement && !(e.matches && e.matches('a[href^="/title/"]')) && !e.querySelector('a[href^="/title/"]')) e = e.parentElement;
+        if (e && e.nodeType === 1 && out.indexOf(e) < 0) out.push(e);
+      }
+      return out;
+    }
+    function selected() { return document.querySelectorAll('#app-root .__cg-sel'); }
+    function exitSel() {
+      selMode = false; selArmed = false; clearTimeout(armTimer);
+      var sel = selected();
+      for (var i = 0; i < sel.length; i++) sel[i].classList.remove('__cg-sel');
+      document.body.classList.remove('__cg-selmode');
+    }
+    function selBtn(label, cls, fn, disabled) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = label;
+      if (cls) b.className = cls;
+      if (disabled) b.disabled = true;
+      b.addEventListener('click', fn);
+      return b;
+    }
+    function renderSel() {
+      var bar = document.getElementById('__cg_sel');
+      if (!document.body || !isHistoryTab()) {
+        if (bar) bar.remove();
+        if (selMode) exitSel();
+        return;
+      }
+      var n = selected().length;
+      var key = [selMode, n, selBusy, selArmed, selMsg].join('|');
+      if (bar && key === selKey) return;
+      selKey = key;
+      if (!bar) { bar = document.createElement('div'); bar.id = '__cg_sel'; document.body.appendChild(bar); }
+      bar.textContent = '';
+      if (selMsg) {
+        var m = document.createElement('span'); m.className = 'cg-msg'; m.textContent = selMsg; bar.appendChild(m);
+      } else if (!selMode) {
+        bar.appendChild(selBtn('Select', '', function () {
+          if (!histItems().length) return;
+          selMode = true; document.body.classList.add('__cg-selmode'); renderSel();
+        }));
+      } else {
+        bar.appendChild(selBtn('Cancel', '', function () { exitSel(); renderSel(); }, selBusy));
+        bar.appendChild(selBtn('All', '', function () {
+          var items = histItems(), all = selected().length === items.length;
+          items.forEach(function (it) { it.classList.toggle('__cg-sel', !all); });
+          selArmed = false; renderSel();
+        }, selBusy));
+        bar.appendChild(selBtn(selBusy ? 'Removing...' : selArmed ? 'Tap again: remove ' + n : 'Remove (' + n + ')', 'cg-danger', function () {
+          if (!selArmed) {
+            selArmed = true; clearTimeout(armTimer);
+            armTimer = setTimeout(function () { selArmed = false; renderSel(); }, 4000);
+            renderSel();
+            return;
+          }
+          removeSelected();
+        }, n === 0 || selBusy));
+      }
+    }
+    function removeSelected() {
+      var items = [].slice.call(selected()), total = items.length, done = 0, i = 0;
+      selBusy = true; selArmed = false; renderSel();
+      (function next() {
+        if (i >= items.length) {
+          selBusy = false; exitSel();
+          selMsg = 'Removed ' + done + ' of ' + total; renderSel();
+          setTimeout(function () { selMsg = ''; renderSel(); }, 2500);
+          return;
+        }
+        var it = items[i++], b = it.isConnected && it.querySelector(REMOVE_SEL);
+        if (!b) { setTimeout(next, 0); return; }
+        b.click();
+        // the site removes the card optimistically; a card that is still there means it failed
+        setTimeout(function () { if (!it.isConnected) done++; setTimeout(next, 150); }, 450);
+      })();
+    }
+    document.addEventListener('click', function (e) {
+      if (!selMode || selBusy) return;
+      var t = e.target;
+      if (!t || !t.closest || t.closest('#__cg_sel')) return;
+      var items = histItems(), hit = null;
+      for (var i = 0; i < items.length; i++) if (items[i].contains(t)) { hit = items[i]; break; }
+      if (!hit) return;
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      hit.classList.toggle('__cg-sel');
+      selArmed = false; renderSel();
+    }, true);
+
     function syncGlassUI() {
       if (!document.body) return;
       var global = syncRouteClasses();
@@ -871,6 +976,7 @@
         var sc = document.querySelector('.search.is-mobile-open');
         if (sc) sc.classList.remove('is-mobile-open');
       }
+      try { renderSel(); } catch (e) {}
       if (global) tagProfileMenu();
       if (profile) tagProfileExtras();
       if (home) tagChipsAndRings();
