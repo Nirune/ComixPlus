@@ -665,8 +665,9 @@
       '#__cg_sel button.cg-danger{background:rgba(239,68,68,.38);border-color:rgba(248,113,113,.7);color:#fff;}',
       '#__cg_sel button:disabled{opacity:.45;}',
       '#__cg_sel .cg-msg{padding:0 10px;font-size:12px;font-weight:700;color:#eaf6ff;}',
-      '.__cg-sel{position:relative;outline:2px solid rgb(var(--cg-a4,34,211,238));outline-offset:-2px;border-radius:14px;}',
-      '.__cg-sel::after{content:"\\2713";position:absolute;top:8px;left:8px;z-index:5;width:24px;height:24px;border-radius:999px;display:grid;place-items:center;font-size:14px;font-weight:800;color:#06222b;background:rgb(var(--cg-a3,103,232,249));box-shadow:0 2px 8px rgba(0,0,0,.45);}',
+      '.__cg-sel{position:relative !important;outline:3px solid rgb(var(--cg-a4,34,211,238)) !important;outline-offset:-3px !important;border-radius:14px !important;}',
+      '.__cg-sel::after{content:"\\2713";position:absolute;top:8px;left:8px;z-index:2147483646;width:28px;height:28px;border-radius:999px;display:grid !important;place-items:center;font-size:16px;font-weight:800;color:#06222b;background:rgb(var(--cg-a3,103,232,249));border:2px solid rgba(255,255,255,.85);box-shadow:0 2px 10px rgba(0,0,0,.55);pointer-events:none;}',
+      'body.__cg-selmode .hitem__remove{display:none !important;}',
       'body:has(input:focus,textarea:focus) #__cg_dock{display:none;}',
       'body .ubtn--primary{background-image:linear-gradient(135deg, rgba(255,255,255,.38), rgba(255,255,255,.10) 55%, rgba(255,255,255,.18)) !important;border:1px solid rgba(255,255,255,.55) !important;box-shadow:inset 0 1px 1px rgba(255,255,255,.45), 0 6px 20px rgba(var(--cg-a4,34,211,238),.30) !important;}'
     ].join('\n');
@@ -996,23 +997,49 @@
 
     // Select mode on the profile History tab: picks cards and drives the site's own
     // "Remove from history" buttons one by one (no API calls of our own).
+    // Selection lives in a persistent set keyed by title href, because the site
+    // re-renders history cards and wipes classes we add to its DOM.
     var selMode = false, selBusy = false, selMsg = '', selArmed = false, selKey = '', armTimer = null;
+    var selHrefs = {};
     var REMOVE_SEL = 'button[aria-label="Remove from history"]';
     function isHistoryTab() {
       return (location.pathname || '').replace(/\/$/, '') === '/user' && /(^|[?&])tab=history(&|$)/.test(location.search);
     }
+    function histCardOf(btn) {
+      var e = btn;
+      while (e && e.parentElement && !(e.matches && e.matches('a[href^="/title/"]')) && !e.querySelector('a[href^="/title/"]')) e = e.parentElement;
+      return (e && e.nodeType === 1) ? e : null;
+    }
+    function histHrefOf(card) {
+      if (!card) return null;
+      var a = card.matches && card.matches('a[href^="/title/"]') ? card : card.querySelector('a[href^="/title/"]');
+      return a ? a.getAttribute('href') : null;
+    }
     function histItems() {
       var out = [], btns = document.querySelectorAll('#app-root ' + REMOVE_SEL);
       for (var i = 0; i < btns.length; i++) {
-        var e = btns[i];
-        while (e && e.parentElement && !(e.matches && e.matches('a[href^="/title/"]')) && !e.querySelector('a[href^="/title/"]')) e = e.parentElement;
-        if (e && e.nodeType === 1 && out.indexOf(e) < 0) out.push(e);
+        var e = histCardOf(btns[i]);
+        if (e && out.indexOf(e) < 0) out.push(e);
       }
       return out;
     }
     function selected() { return document.querySelectorAll('#app-root .__cg-sel'); }
+    function selCount() {
+      var n = 0;
+      for (var k in selHrefs) if (Object.prototype.hasOwnProperty.call(selHrefs, k) && selHrefs[k]) n++;
+      return n;
+    }
+    function applySelClasses() {
+      var items = histItems();
+      for (var i = 0; i < items.length; i++) {
+        var href = histHrefOf(items[i]);
+        var on = !!(href && selHrefs[href]);
+        if (on) items[i].classList.add('__cg-sel'); else items[i].classList.remove('__cg-sel');
+      }
+    }
     function exitSel() {
       selMode = false; selArmed = false; clearTimeout(armTimer);
+      selHrefs = {};
       var sel = selected();
       for (var i = 0; i < sel.length; i++) sel[i].classList.remove('__cg-sel');
       document.body.classList.remove('__cg-selmode');
@@ -1032,7 +1059,11 @@
         if (selMode) exitSel();
         return;
       }
-      var n = selected().length;
+      if (selMode) { try { applySelClasses(); } catch (e) {} }
+      var present = histItems(), presentHrefs = {};
+      for (var pi = 0; pi < present.length; pi++) { var ph = histHrefOf(present[pi]); if (ph) presentHrefs[ph] = true; }
+      var n = 0;
+      for (var hk in selHrefs) if (Object.prototype.hasOwnProperty.call(selHrefs, hk) && selHrefs[hk] && presentHrefs[hk]) n++;
       var key = [selMode, n, selBusy, selArmed, selMsg].join('|');
       if (bar && key === selKey) return;
       selKey = key;
@@ -1048,8 +1079,12 @@
       } else {
         bar.appendChild(selBtn('Cancel', '', function () { exitSel(); renderSel(); }, selBusy));
         bar.appendChild(selBtn('All', '', function () {
-          var items = histItems(), all = selected().length === items.length;
-          items.forEach(function (it) { it.classList.toggle('__cg-sel', !all); });
+          var items = histItems();
+          var allOn = items.length > 0;
+          for (var ai = 0; ai < items.length; ai++) { var ah = histHrefOf(items[ai]); if (!ah || !selHrefs[ah]) { allOn = false; break; } }
+          selHrefs = {};
+          if (!allOn) for (var aj = 0; aj < items.length; aj++) { var bh = histHrefOf(items[aj]); if (bh) selHrefs[bh] = true; }
+          applySelClasses();
           selArmed = false; renderSel();
         }, selBusy));
         bar.appendChild(selBtn(selBusy ? 'Removing...' : selArmed ? 'Tap again: remove ' + n : 'Remove (' + n + ')', 'cg-danger', function () {
@@ -1064,7 +1099,8 @@
       }
     }
     function removeSelected() {
-      var items = [].slice.call(selected()), total = items.length, done = 0, i = 0;
+      var items = histItems().filter(function (c) { var h = histHrefOf(c); return h && selHrefs[h]; });
+      var total = items.length, done = 0, i = 0;
       selBusy = true; selArmed = false; renderSel();
       (function next() {
         if (i >= items.length) {
@@ -1084,11 +1120,16 @@
       if (!selMode || selBusy) return;
       var t = e.target;
       if (!t || !t.closest || t.closest('#__cg_sel')) return;
+      var removeBtn = t.closest(REMOVE_SEL);
       var items = histItems(), hit = null;
-      for (var i = 0; i < items.length; i++) if (items[i].contains(t)) { hit = items[i]; break; }
+      if (removeBtn) hit = histCardOf(removeBtn);
+      if (!hit) for (var i = 0; i < items.length; i++) if (items[i].contains(t)) { hit = items[i]; break; }
       if (!hit) return;
+      var href = histHrefOf(hit);
+      if (!href) return;
       e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
-      hit.classList.toggle('__cg-sel');
+      if (selHrefs[href]) delete selHrefs[href]; else selHrefs[href] = true;
+      applySelClasses();
       selArmed = false; renderSel();
     }, true);
 
