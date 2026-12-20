@@ -6,8 +6,6 @@
 
 A thin Android WebView client for [Comix](https://comix.ws) with aggressive ad blocking and a full custom "liquid glass" interface, including a rebuilt home page. No accounts, no telemetry, no cloud. Everything runs on your device.
 
-🇮🇩 [Baca dalam Bahasa Indonesia](#-bahasa-indonesia)
-
 ## ✨ Features
 
 - 🛡️ **Ad and tracker blocking**: requests to known ad and analytics hosts are blocked at the WebView level before they load, plus a shield script that hides leftover ad slots and removes overlay popups as they appear.
@@ -74,54 +72,3 @@ It lands in `app/build/outputs/apk/release/app-release.apk`.
 
 No license file has been added yet, so all rights are reserved by the author for now.
 
----
-
-## 🇮🇩 Bahasa Indonesia
-
-Aplikasi Android berbasis WebView untuk Comix (comix.ws) dengan pemblokiran iklan dan antarmuka "liquid glass" kustom, termasuk halaman utama yang dibangun ulang. Tanpa akun, tanpa telemetri, tanpa cloud. Semuanya jalan di perangkat lu.
-
-### ✨ Fitur
-
-- 🛡️ **Blokir iklan dan tracker**: request ke host iklan dan analitik diblokir di level WebView sebelum dimuat, plus script pelindung yang menyembunyikan sisa slot iklan dan menghapus overlay popup saat muncul.
-- 🚫 **Netralisasi popunder**: trik pop-under yang membuka tab baru dicegat dan dibuang, jadi satu tap nggak bikin tab browser liar.
-- 🧊 **UI liquid glass**: tombol, chip, menu, kartu, dan dialog di Browse, Community, Profile, Collections, dan reader distyle ulang jadi panel transparan buram dengan border lembut dan highlight dalam, mengikuti warna accent bawaan site.
-- 🏠 **Halaman utama baru**: home bawaan diganti overlay yang merender ulang data site jadi tata letak kustom: hero Continue Reading, chip cepat (Trending, Latest, Collections, Community), bab baru dari follow, riwayat baca, Popular, update terbaru, dan koleksi lu.
-- 🎨 **Ikut tema**: accent, background home, dan gradient Continue Reading semuanya diturunkan dari pengaturan Theme di site-nya sendiri (main, dark, light, atau custom), jadi UI ngikutin tema yang lu pilih.
-- 🧹 **Bersih-bersih riwayat**: mode select di tab history profile buat hapus beberapa item riwayat baca sekaligus.
-- 🔗 **Navigasi pintar**: deep link Comix diarahkan ke mirror aktif, link luar kebuka di browser asli lu, dan tombol back sistem jalan sesuai ekspektasi di dalam WebView.
-- 📴 **Offline**: halaman offline yang jelas muncul saat koneksi putus, bukan error WebView mentah.
-- 📂 **File chooser**: pemilihan file native (termasuk gambar) jalan di dalam site.
-- 🪶 **Ringan**: satu activity, satu file JavaScript, satu dependensi kecil.
-
-### ⬇️ Download
-
-Belum ada rilis resmi. Untuk sekarang, build sendiri dari source (lihat [Build](#-build)). Minimal Android 7.0 (API 24).
-
-### ⚙️ Pengaturan
-
-ComixPlus sengaja hampir nggak punya pengaturan sendiri. Yang penting ada di site-nya, dan aplikasinya ngikutin:
-
-- 🎨 **Theme**: diatur di site lewat Settings > Display > Theme. Aplikasi baca warna accent dan background tema lalu turunkan seluruh UI glass-nya, secara live.
-- 🏠 **Tata letak home**: overlay home baru bawaan aplikasi, nggak perlu dikonfigurasi. Pakai tombol home di dock bawah buat menuju ke sana; ikon gear buka pengaturan site.
-
-### 🔒 Privasi
-
-- 📵 Nggak ada analitik, crash report, iklan sendiri, atau panggilan network selain ke site dan kontennya.
-- 🗂️ Riwayat baca, follow, dan koleksi tetap di penyimpanan site di perangkat lu. Aplikasi nggak pernah baca atau salin.
-- 🛡️ Pemblokir iklan cuma membandingkan hostname dengan block list lokal. Nggak ada yang dikirim ke mana pun.
-
-### 🔨 Build
-
-Butuh JDK 17 dan Android SDK (compileSdk 34).
-
-```bash
-JAVA_HOME=/path/to/jdk-17 ./gradlew assembleDebug
-```
-
-APK ada di `app/build/outputs/apk/debug/app-debug.apk`. Buat APK release:
-
-```bash
-JAVA_HOME=/path/to/jdk-17 ./gradlew assembleRelease
-```
-
-Ada di `app/build/outputs/apk/release/app-release.apk`.
