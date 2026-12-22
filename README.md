@@ -6,7 +6,7 @@
 
 A thin Android WebView client for [Comix](https://comix.ws) with aggressive ad blocking and a full custom "liquid glass" interface, including a rebuilt home page. No separate ComixPlus account or backend. You sign in to comix.ws with email or Google inside the WebView.
 
-> **~473 KB APK** — smaller than a single manga chapter page image. One activity, one JavaScript file, one dependency. Installs in a second, almost no storage used.
+> **~423 KB APK** — smaller than a single manga chapter page image. One activity, one JavaScript file, one dependency. Installs in a second, almost no storage used.
 
 ## 📱 Preview
 
@@ -29,11 +29,11 @@ A thin Android WebView client for [Comix](https://comix.ws) with aggressive ad b
 - 🔗 **Smart navigation**: Comix deep links resolve to the current mirror, external links open in your real browser, and the system back button works the way you expect inside the WebView.
 - 📴 **Offline handling**: a clear offline page appears when the network drops instead of the raw WebView error.
 - 📂 **File chooser**: native file picking (including images) works inside the site, wired to the WebView's file chooser callbacks.
-- 🪶 **Ridiculously lightweight — ~473 KB**: the whole app is one Java activity, one injected JavaScript file and a single `androidx.webkit` dependency, so the release APK is only about **473 KB** (484,096 bytes). No bundled frameworks, no image libraries, no native reader to bloat it — the WebView does the heavy lifting and the shield just restyles it. That's a fraction of most manga reader APKs (often 15–90 MB) and it installs almost instantly.
+- 🪶 **Ridiculously lightweight — ~423 KB**: the whole app is one Java activity, one injected JavaScript file and a single `androidx.webkit` dependency, so the release APK is only about **423 KB** (433,208 bytes). No bundled frameworks, no image libraries, no native reader to bloat it — the WebView does the heavy lifting and the shield just restyles it. That's a fraction of most manga reader APKs (often 15–90 MB) and it installs almost instantly.
 
 ## ⬇️ Download
 
-The latest release is available at [Releases](https://github.com/Nirune/ComixPlus/releases) (e.g. `v1.27.6` — **only ~473 KB**, `ComixPlus-v1.27.6-release.apk` at 484,096 bytes). The app requires Android 7.0 (API 24) or newer. Alternatively, build it from source yourself (see [Build](#-build)).
+The latest release is available at [Releases](https://github.com/Nirune/ComixPlus/releases) (e.g. `v1.27.7` — **only ~423 KB**, `ComixPlus-v1.27.7-release.apk` at 433,208 bytes). The app requires Android 7.0 (API 24) or newer. Alternatively, build it from source yourself (see [Build](#-build)).
 
 > **Signing note:** current release APKs are still signed with the debug keystore (`signingConfig debug`). A future release will switch to a proper release keystore; when that happens a clean reinstall will be required. Until then, updates from GitHub work fine as long as they stay on the same debug signature.
 
